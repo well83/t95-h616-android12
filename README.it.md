@@ -228,6 +228,7 @@ più la scheda di prova dell'immagine unica **t95-h616** / **apollo_t95h616**, c
 | `patches/16a-b25-system-sounds.patch` | b25: interruttore *Suoni di sistema* di nuovo in *Display e audio* (`DisplaySoundFragment.java`: Allwinner aveva tolto la voce), suoni dei clic spenti di default (overlay SettingsProvider `def_sound_effects_enabled`) |
 | `patches/17-b25-t95.patch` | b25: salvaschermo predefinito = orologio di Arc Launcher (`config_dreamsDefaultComponent`; Allwinner mette `com.android.dreams.web`, che nel firmware non c'è), display frontale `boot` con la `o` minuscola (`fd655.sh`), commenti di `apps/Android.mk` per Arc 1.2.0, SmartTube 32.68, F-Droid 2.0.2 |
 | `patches/17a-arclauncher-1.2.0-t95.patch` | [Arc Launcher](https://github.com/meddouribadis/arclauncher) (tag 1.2.0), dalla b25 (1.2.0-t95.1): le modifiche della patch 12 + `screensaver.xml` con `settingsActivity` `com.omeda.arc/.MainActivity` (upstream punta ancora a `me.efesser.flauncher`). Build come per la patch 12 |
+| `patches/18-u4-iec1-hdmi-passthrough.patch` | u4-iec1 (pre-release di prova `t95-h616-u4-iec1`): passthrough audio HDMI. HAL audio `homlet/h618`: il formato raw va al controllo del mixer `audio data format` del kernel sunxi_v2 (il HAL cercava solo `hdmi audio format Function`, che qui non esiste); gli stream DIRECT compressi vengono rifiutati, così AudioFlinger li riapre con il suo involucro SPDIF (IEC61937), riconosciuto in `out_write`; corretti E-AC3, TrueHD (`MAT`) e l'azzeramento del riconoscimento IEC61937 dopo lo standby. Policy audio: profilo `AUDIO_FORMAT_IEC61937` (stereo / 7.1, 32–192 kHz). `vendor.mediasw.sft.rawdata=HDMI_RAW` |
 | `tools/bl31_t95_patch.py` | crea `bin/bl31_<scheda>.bin` (`bl31_t95-axp806.bin`, `bl31_t95-axp313.bin`; `pack` lo sceglie in base al nome della scheda) da `bl31.bin`: salta il "hardware check" che accetta solo H618 (0x1F4C). Con `--fakeoff` aggiunge anche il vecchio aggiramento dello spegnimento delle b13–b15 (PSCI SYSTEM_OFF, 0x1CF0..0x1D00), non più necessario dalla b16 |
 | `tools/t95_board_dts.py` | genera il `board.dts` t95-axp806 da quello p2 (il risultato è già in `configs/t95-axp806`) |
 | `tools/t95_sys_config.py` | genera il `sys_config.fex` t95-axp806 da quello p2 + il `sys_config.fex` del T95 originale |
@@ -253,7 +254,7 @@ cp    device/softwinner/apollo/apollo_p2.mk device/softwinner/apollo/apollo_t95.
 bash ../t95-h616-android12/patches/07-kernel-5.4.302/merge-ack-5.4.302.sh longan/kernel/linux-5.4 ~/k302   # kernel 5.4.302
 git -C ~/k302/linux-5.4 am $PWD/../t95-h616-android12/patches/07-kernel-5.4.302/000[4-8]-*.patch   # dalla b25: 0004-0006, dalla u4: 0007-0008
 rsync -a --delete --exclude=.git ~/k302/linux-5.4/ longan/kernel/linux-5.4/
-for p in 03a 03b 04 05 08 09 10 11 13 14 15 16 16a 17; do git apply -p1 ../t95-h616-android12/patches/$p-*.patch; done   # 14: solo git apply (rinomine)
+for p in 03a 03b 04 05 08 09 10 11 13 14 15 16 16a 17 18; do git apply -p1 ../t95-h616-android12/patches/$p-*.patch; done   # 14: solo git apply (rinomine)
 B=device/softwinner/apollo/common/media/bootanimation/bootanimation.zip
 python3 ../t95-h616-android12/tools/t95_bootsound.py $B $B.new -24 && mv $B.new $B   # musica di avvio -24 dB
 python3 ../t95-h616-android12/tools/t95_wallpaper.py device/softwinner/apollo/t95-common/overlay/frameworks/base/core/res/res

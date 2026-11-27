@@ -1,0 +1,138 @@
+diff -ruN a/hardware/aw/audio/homlet/h618/audio_hw.c b/hardware/aw/audio/homlet/h618/audio_hw.c
+--- a/hardware/aw/audio/homlet/h618/audio_hw.c
++++ b/hardware/aw/audio/homlet/h618/audio_hw.c
+@@ -1413,8 +1413,20 @@
+                                 (raw_flag==SND_AUDIO_RAW_DATA_DTS) ? "DTS" : "pcm";
+ 
+     struct mixer_ctl *audio_format = mixer_get_ctl_by_name(mixer, control_name);
+-    if (audio_format)
++    if (audio_format) {
+         mixer_ctl_set_enum_by_string(audio_format, control_value);
++    } else {
++        /* T95: ядро sunxi_v2 (snd_sunxi_hdmi.c) регистрирует элемент как "audio data format"
++         * со значениями в верхнем регистре ("PCM", "AC3", "DTS", "DOLBY_DIGITAL_PLUS", "DTS_HD", "MAT") */
++        audio_format = mixer_get_ctl_by_name(mixer, "audio data format");
++        if (audio_format) {
++            const char *v2_value = strcmp(control_value, "pcm") ? control_value : "PCM";
++            int r = mixer_ctl_set_enum_by_string(audio_format, v2_value);
++            ALOGD("set_raw_flag: \"audio data format\" = %s (%d)", v2_value, r);
++        } else {
++            ALOGW("set_raw_flag: no format control on card %d", card);
++        }
++    }
+     mixer_close(mixer);
+     return 0;
+ 
+@@ -1947,6 +1959,9 @@
+     //pthread_mutex_lock(&out->dev->lock);
+     pthread_mutex_lock(&out->lock);
+     status = do_output_standby(out);
++    /* T95: раньше parse_iec61937 никогда не сбрасывался -> формат первого потока IEC оставался навсегда */
++    if (out->flags & AUDIO_OUTPUT_FLAG_DIRECT)
++        out->dev->parse_iec61937 = false;
+     pthread_mutex_unlock(&out->lock);
+     //pthread_mutex_unlock(&out->dev->lock);
+     return status;
+@@ -2158,7 +2173,8 @@
+            break;
+        case IEC61937_EAC3:
+            sample_rate = 192000;
+-           out->format = AUDIO_FORMAT_E_AC3;
++           /* T95: раньше здесь портился out->format (ломал get_format), а raw_flag оставался pcm */
++           format = AUDIO_FORMAT_E_AC3;
+            break;
+        case IEC61937_DTSHD:
+            sample_rate = 192000;
+@@ -2168,18 +2184,24 @@
+        case IEC61937_TRUEHD:
+            sample_rate = 192000;
+            tansfer_chanels = 8;
+-           format = AUDIO_FORMAT_DTS_HD;
++           format = AUDIO_FORMAT_DOLBY_TRUEHD;
+            break;
+        default:
+            break;
+     }
+-   out->config.rate = sample_rate;
+-   out->config.channels = tansfer_chanels;
++   /* T95: с обёрткой SPDIF AudioFlinger (DIRECT PCM_16 стерео) каналы и частота те, с которыми
++    * открыт поток (SpdifStreamOut): не менять их */
++   if (out->format == AUDIO_FORMAT_IEC61937) {
++       out->config.rate = sample_rate;
++       out->config.channels = tansfer_chanels;
++   }
+    out->config.raw_flag = (format == AUDIO_FORMAT_AC3)?2:
+                           (format == AUDIO_FORMAT_E_AC3)?10:
+                           (format == AUDIO_FORMAT_DTS_HD)?11:
++                          (format == AUDIO_FORMAT_DOLBY_TRUEHD)?12:
+                           (format == AUDIO_FORMAT_DTS)?7:1;
+-   ALOGV("rate : %d, channels : %d, raw_flag : %d", out->config.rate, out->config.channels ,out->config.raw_flag);
++   ALOGD("detectIEC61937: type 0x%02x rate %d, channels %d, raw_flag %d", (unsigned char)type, out->config.rate,
++         out->config.channels, out->config.raw_flag);
+    return true;
+ }
+ 
+@@ -2214,7 +2236,11 @@
+         #endif
+     }
+ 
+-if((out->flags & AUDIO_OUTPUT_FLAG_DIRECT) && (out->format == AUDIO_FORMAT_IEC61937) && (!adev->parse_iec61937))
++/* T95: также DIRECT PCM_16 = обёртка SPDIF AudioFlinger (SpdifStreamOut) для AC3/E-AC3/DTS/DTS-HD,
++ * которые HAL отклоняет как сжатый формат в adev_open_output_stream */
++if((out->flags & AUDIO_OUTPUT_FLAG_DIRECT)
++   && (out->format == AUDIO_FORMAT_IEC61937 || out->format == AUDIO_FORMAT_PCM_16_BIT)
++   && (!adev->parse_iec61937))
+ {
+     bool bok = detectIEC61937(out,buffer,bytes);
+     ALOGV("### detectIEC61937: %d",bok);
+@@ -3280,10 +3306,18 @@
+     struct sunxi_stream_out *out;
+     UNUSED(handle);
+     UNUSED(devices);
+-    ALOGD("adev_open_output_stream");
+-    ALOGV("adev_open_output_stream, flags: %x", flags);
++    ALOGD("adev_open_output_stream flags 0x%x format 0x%x rate %u mask 0x%x", flags, config->format,
++          config->sample_rate, config->channel_mask);
++
++    /* T95: ядро (snd_sunxi_hdmi) ждёт пакеты IEC61937 по 16 бит, а не «сырой» сжатый поток.
++     * Если отклонить AC3/E-AC3/DTS/DTS-HD, AudioFlinger переоткрывает поток через обёртку SPDIF
++     * (SpdifStreamOut: PCM_16 стерео), и данные приходят уже упакованными; их распознаёт out_write. */
++    if ((flags & AUDIO_OUTPUT_FLAG_DIRECT) && !audio_has_proportional_frames(config->format)) {
++        ALOGD("adev_open_output_stream: compressed format 0x%x -> use IEC61937 wrapper", config->format);
++        return -EINVAL;
++    }
+ 
+-    out = (struct sunxi_stream_out *)calloc(1, sizeof(struct sunxi_stream_out));
++    out =(struct sunxi_stream_out *)calloc(1, sizeof(struct sunxi_stream_out));
+     if (!out)
+         return -ENOMEM;
+ 
+diff -ruN a/device/softwinner/apollo/common/media/audio/audio_policy_configuration.xml b/device/softwinner/apollo/common/media/audio/audio_policy_configuration.xml
+--- a/device/softwinner/apollo/common/media/audio/audio_policy_configuration.xml
++++ b/device/softwinner/apollo/common/media/audio/audio_policy_configuration.xml
+@@ -51,6 +51,11 @@
+                     <profile name="" format="AUDIO_FORMAT_DTS_HD"
+                              samplingRates="32000 44100 48000 96000 192000"
+                              channelMasks="AUDIO_CHANNEL_OUT_STEREO AUDIO_CHANNEL_OUT_5POINT1 AUDIO_CHANNEL_OUT_7POINT1"/>
++                    <!-- T95: поток, уже упакованный приложением (например Kodi «IEC packer»): AC3/DTS 2 кан. 48 кГц,
++                         E-AC3 2 кан. 192 кГц, DTS-HD/TrueHD 8 кан. 192 кГц -->
++                    <profile name="" format="AUDIO_FORMAT_IEC61937"
++                             samplingRates="32000 44100 48000 88200 96000 176400 192000"
++                             channelMasks="AUDIO_CHANNEL_OUT_STEREO AUDIO_CHANNEL_OUT_7POINT1"/>
+                 </mixPort>
+                 <mixPort name="primary input" role="sink">
+                     <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+diff -ruN a/device/softwinner/apollo/t95-common/t95_product.mk b/device/softwinner/apollo/t95-common/t95_product.mk
+--- a/device/softwinner/apollo/t95-common/t95_product.mk
++++ b/device/softwinner/apollo/t95-common/t95_product.mk
+@@ -93,6 +93,10 @@
+     ro.vendor.spk_dul.used=false \
+     ro.vendor.audio.eq=false
+ 
++# passthrough HDMI: HAL берёт конфигурацию raw для потоков DIRECT только при HDMI_RAW (по умолчанию PCM)
++PRODUCT_PROPERTY_OVERRIDES += \
++    vendor.mediasw.sft.rawdata=HDMI_RAW
++
+ 
+ PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
+     persist.sys.timezone=Europe/Rome \
