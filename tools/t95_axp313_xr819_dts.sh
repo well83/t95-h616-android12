@@ -15,9 +15,13 @@ C=${1:?папка configs/t95-axp313}
 for f in $(realpath $C/board.dts $C/linux-5.4/board.dts | sort -u); do
   sed -i 's|vcc-pg-supply = <&reg_pio1_8>;|vcc-pg-supply = <\&reg_pio3_3>;|' $f
   sed -i '/^&sdc1 {/,/^};/{/sd-uhs-/d}' $f
-  sed -i '/^&btlpm {/a\	device_type = "btlpm";' $f
+  # повторный запуск не добавляет строку второй раз
+  sed -n '/^&btlpm {/,/^};/p' $f | grep -q 'device_type = "btlpm";' ||
+    sed -i '/^&btlpm {/a\	device_type = "btlpm";' $f
   grep -q 'vcc-pg-supply = <&reg_pio3_3>;' $f
-  ! sed -n '/^&sdc1 {/,/^};/p' $f | grep -q sd-uhs
+  # «! cmd» не останавливает скрипт при set -e: явная проверка
+  if sed -n '/^&sdc1 {/,/^};/p' $f | grep -q sd-uhs; then echo "ОШИБКА $f: в sdc1 остались режимы UHS" >&2; exit 1; fi
+  [ "$(sed -n '/^&btlpm {/,/^};/p' $f | grep -c 'device_type = "btlpm";')" = 1 ]
   sed -n '/^&sdc0 {/,/^};/p' $f | grep -q sd-uhs-sdr104
   sed -n '/^&btlpm {/,/^};/p' $f | grep -q 'device_type = "btlpm";'
 done

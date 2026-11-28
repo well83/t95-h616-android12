@@ -1,0 +1,16 @@
+diff -ruN a/hardware/interfaces/audio/core/all-versions/default/Device.cpp b/hardware/interfaces/audio/core/all-versions/default/Device.cpp
+--- a/hardware/interfaces/audio/core/all-versions/default/Device.cpp
++++ b/hardware/interfaces/audio/core/all-versions/default/Device.cpp
+@@ -364,6 +364,12 @@
+ Return<void> Device::getAudioPortImpl(const AudioPort& port, getAudioPort_cb _hidl_cb,
+                                       int (*halGetter)(audio_hw_device_t*, HalPort*),
+                                       const char* halGetterName) {
++    // T95: audio.primary.apollo объявляет API 7.0, но не задаёт get_audio_port_v7 (NULL):
++    // без проверки audio HAL падал (pc=0) при подключении устройства (getAudioPort из AudioPolicyManager)
++    if (halGetter == nullptr) {
++        _hidl_cb(Result::NOT_SUPPORTED, port);
++        return Void();
++    }
+     HalPort halPort;
+     if (status_t status = HidlUtils::audioPortToHal(port, &halPort); status != NO_ERROR) {
+         _hidl_cb(analyzeStatus("audioPortToHal", status), port);
