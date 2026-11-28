@@ -1,0 +1,28 @@
+diff -ruN a/frameworks/av/media/libaudioclient/AudioTrack.cpp b/frameworks/av/media/libaudioclient/AudioTrack.cpp
+--- a/frameworks/av/media/libaudioclient/AudioTrack.cpp
++++ b/frameworks/av/media/libaudioclient/AudioTrack.cpp
+@@ -511,8 +511,12 @@
+ 
+     // force direct flag if format is not linear PCM
+     // or offload was requested
++    // T95: в Allwinner audio_is_linear_pcm() считает IEC61937 линейным PCM, поэтому
++    // HDMI pass-through (IEC61937) попадал в PCM-микшер. Принудительно DIRECT, без FAST;
++    // IEC958_NONAUDIO выставлен выше.
+     if ((flags & AUDIO_OUTPUT_FLAG_COMPRESS_OFFLOAD)
+-            || !audio_is_linear_pcm(format)) {
++            || !audio_is_linear_pcm(format)
++            || format == AUDIO_FORMAT_IEC61937) {
+         ALOGV( (flags & AUDIO_OUTPUT_FLAG_COMPRESS_OFFLOAD)
+                     ? "%s(): Offload request, forcing to Direct Output"
+                     : "%s(): Not linear PCM, forcing to Direct Output",
+diff -ruN a/device/softwinner/apollo/common/media/audio/audio_policy_configuration.xml b/device/softwinner/apollo/common/media/audio/audio_policy_configuration.xml
+--- a/device/softwinner/apollo/common/media/audio/audio_policy_configuration.xml
++++ b/device/softwinner/apollo/common/media/audio/audio_policy_configuration.xml
+@@ -21,6 +21,7 @@
+         <module name="primary" halVersion="2.0">
+             <attachedDevices>
+                 <item>Speaker</item>
++                <item>HDMI Out</item>
+                 <item>Built-In Mic</item>
+             </attachedDevices>
+             <defaultOutputDevice>Speaker</defaultOutputDevice>

@@ -1,0 +1,27 @@
+From 5949dba3a3e667650485ecad4c529013ebeecb89 Mon Sep 17 00:00:00 2001
+From: well83 <well83@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 16:31:21 +0100
+Subject: [PATCH] bcmdhd: drop -DMFP for T95 (LG642/BCM43342 firmware
+ 6.25.134.25 has no PMF)
+
+With MFP the driver advertises BIP, wpa_supplicant then selects PSK-SHA256 on routers with optional 802.11w and the old firmware rejects the association (status 1). Without it plain WPA2-PSK is used.
+---
+ drivers/net/wireless/bcmdhd/Makefile | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/net/wireless/bcmdhd/Makefile b/drivers/net/wireless/bcmdhd/Makefile
+index 3879d90ab..21100123c 100644
+--- a/drivers/net/wireless/bcmdhd/Makefile
++++ b/drivers/net/wireless/bcmdhd/Makefile
+@@ -22,7 +22,7 @@ DHDCFLAGS = -Wall -Wstrict-prototypes -Dlinux -DBCMDRIVER                 \
+ 	-DWIFI_ACT_FRAME -DARP_OFFLOAD_SUPPORT -DSUPPORT_PM2_ONLY             \
+ 	-DKEEP_ALIVE -DPKT_FILTER_SUPPORT -DPNO_SUPPORT -DDHDTCPACK_SUPPRESS  \
+ 	-DDHD_DONOT_FORWARD_BCMEVENT_AS_NETWORK_PKT                           \
+-	-DMULTIPLE_SUPPLICANT -DTSQ_MULTIPLIER -DMFP                          \
++	-DMULTIPLE_SUPPLICANT -DTSQ_MULTIPLIER                               \
+ 	-DWL_EXT_IAPSTA                                                       \
+ 	-DENABLE_INSMOD_NO_FW_LOAD                                            \
+ 	-I$(srctree)/$(src) -I$(srctree)/$(src)/include                       \
+-- 
+2.56.1
+
