@@ -1,0 +1,61 @@
+--- a/longan/brandy/brandy-2.0/u-boot-2018/common/autoboot.c
++++ b/longan/brandy/brandy-2.0/u-boot-2018/common/autoboot.c
+@@ -149,13 +149,25 @@
+ 	 */
+ 	do {
+ 		if (tstc()) {
++			char c = getc();
++
++#  ifdef CONFIG_AUTOBOOT_KEYED_CTRLC
++			/* T95: Ctrl+C stops autoboot (backport of upstream
++			 * AUTOBOOT_KEYED_CTRLC); other characters, e.g. noise
++			 * on a floating UART RX line, are ignored.
++			 */
++			if (c == 0x03) {
++				abort = 1;
++				break;
++			}
++#  endif
+ 			if (presskey_len < presskey_max) {
+-				presskey[presskey_len++] = getc();
+-			} else {
++				presskey[presskey_len++] = c;
++			} else if (presskey_max > 0) {
+ 				for (i = 0; i < presskey_max - 1; i++)
+ 					presskey[i] = presskey[i + 1];
+ 
+-				presskey[i] = getc();
++				presskey[i] = c;
+ 			}
+ 		}
+ 
+@@ -195,7 +207,8 @@
+ 	 * CONFIG_AUTOBOOT_PROMPT includes the %d for all boards.
+ 	 * To print the bootdelay value upon bootup.
+ 	 */
+-	printf(CONFIG_AUTOBOOT_PROMPT, bootdelay);
++	/* T95: newline added here, Kconfig turns "\n" in the defconfig into "\\n" */
++	printf(CONFIG_AUTOBOOT_PROMPT "\n", bootdelay);
+ #  endif
+ 
+ 	abort = passwd_abort(etime);
+--- a/longan/brandy/brandy-2.0/u-boot-2018/configs/sun50iw9p1_android11_defconfig
++++ b/longan/brandy/brandy-2.0/u-boot-2018/configs/sun50iw9p1_android11_defconfig
+@@ -214,3 +214,7 @@
+ # CONFIG_PWM_SUNXI is not set
+ CONFIG_PWM_SUNXI_NEW=y
+ 
++CONFIG_BOOTDELAY=1
++CONFIG_AUTOBOOT_KEYED=y
++CONFIG_AUTOBOOT_PROMPT="Autoboot in %d s, Ctrl+C for U-Boot prompt"
++CONFIG_AUTOBOOT_KEYED_CTRLC=y
+--- a/device/softwinner/apollo/common/system/env.cfg
++++ b/device/softwinner/apollo/common/system/env.cfg
+@@ -30,6 +30,6 @@
+ boot_fastboot=fastboot
+ 
+ #uboot system env config
+-bootdelay=0
++bootdelay=1
+ #default bootcmd, will change at runtime according to key press
+ bootcmd=run setargs_nand boot_normal#default nand boot

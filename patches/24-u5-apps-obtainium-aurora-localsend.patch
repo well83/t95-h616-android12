@@ -1,0 +1,97 @@
+--- a/device/softwinner/apollo/t95-common/apps/Android.mk
++++ b/device/softwinner/apollo/t95-common/apps/Android.mk
+@@ -23,12 +23,14 @@
+ LOCAL_OVERRIDES_PACKAGES := TvLauncher Launcher3 Launcher3QuickStep
+ include $(BUILD_PREBUILT)
+ 
+-# Arc Launcher 1.2.0 (fork di LTvLauncher/FLauncher, GPL-3.0) RICOMPILATO (_work/arclauncher ramo t95-1.2.0-try, _work/arc-build/build.sh,
++# Arc Launcher 1.2.2 (fork di LTvLauncher/FLauncher, GPL-3.0) RICOMPILATO (_work/arclauncher ramo t95-1.2.2, _work/arc-build/build.sh,
+ # Flutter 3.41.9): variante "play" = niente auto-aggiornamento (REQUEST_INSTALL_PACKAGES assente). Modifiche al sorgente:
+ # sfondo di default scuro (viciousStance); dalla b23 (1.0.10-t95.4) niente Preferiti di default (la home parte con "All Apps"
+ # visibile) e evidenziazione del focus sempre attiva (alwaysTraditional: con il mouse Logitech M590 collegato spariva).
+ # Animazione riquadro gia' spenta di default (0% CPU). Dal 19/10 (b21) al posto di FLauncher (modulo sopra tenuto, non in PRODUCT_PACKAGES).
+ # 1.2.0-t95.1 (29/10): base upstream 1.2.0 + le stesse modifiche + screensaver settingsActivity com.omeda.arc/.MainActivity.
++# 1.2.2-t95.1 (28/11, versionCode 6130, sha 8b1bce02): base upstream 1.2.2 + le stesse 4 modifiche (patch 17b). Sfondo da file
++# con il selettore di sistema (DocumentsUI): upstream ha tolto READ_MEDIA_*/READ_EXTERNAL_STORAGE dalla variante play.
+ include $(CLEAR_VARS)
+ LOCAL_MODULE := ArcLauncher
+ LOCAL_MODULE_CLASS := APPS
+@@ -77,7 +79,7 @@
+ LOCAL_REQUIRED_MODULES := libwebviewchromium_loader libwebviewchromium_plat_support
+ include $(BUILD_PREBUILT)
+ 
+-# SmartTube 32.68 stable arm64 (org.smarttube.stable, firma "Yurii L" 109735aa...), sha256 0a3d3f02...4cf3
++# SmartTube 32.80 stable arm64 (org.smarttube.stable, firma "Yurii L" 109735aa...), sha256 c1e1dfdf...7ad4 (28/11; lib arm64 = 32.68)
+ include $(CLEAR_VARS)
+ LOCAL_MODULE := SmartTube
+ LOCAL_MODULE_CLASS := APPS
+@@ -139,7 +141,7 @@
+ endef
+ $(foreach s,$(DOWNLOADER_SPLITS),$(eval $(call t95-downloader-split,$(s))))
+ 
+-# F-Droid 2.0.2 (org.fdroid.fdroid, firma ufficiale "Ciaran Gultnieks" 43238d51...ccab), sha256 19d51fad...7b52
++# F-Droid 2.0.3 (org.fdroid.fdroid, firma ufficiale "Ciaran Gultnieks" 43238d51...ccab), sha256 dac55a0d...7959 (28/11)
+ # app normale (non privilegiata): ogni installazione chiede conferma; si aggiorna da sola. Libreria non compressa.
+ include $(CLEAR_VARS)
+ LOCAL_MODULE := FDroid
+@@ -150,5 +152,49 @@
+ LOCAL_CERTIFICATE := PRESIGNED
+ LOCAL_PRODUCT_MODULE := true
+ LOCAL_DEX_PREOPT := false
++LOCAL_ENFORCE_USES_LIBRARIES := false
++include $(BUILD_PREBUILT)
++
++# Obtainium 1.7.4 arm64 (dev.imranr.obtainium.fdroid, build F-Droid 23623, firma b353601f...7362), sha256 fe6fdfec
++# (= index-v2 F-Droid, 28/11): si aggiorna da F-Droid; aggiorna le app dalle release GitHub (Cromite WebView, ...).
++# App normale; librerie non compresse (extractNativeLibs=false), caricate dall APK.
++include $(CLEAR_VARS)
++LOCAL_MODULE := Obtainium
++LOCAL_MODULE_CLASS := APPS
++LOCAL_MODULE_SUFFIX := .apk
++LOCAL_SRC_FILES := Obtainium/Obtainium.apk
++LOCAL_REPLACE_PREBUILT_APK_INSTALLED := $(LOCAL_PATH)/Obtainium/Obtainium.apk
++LOCAL_CERTIFICATE := PRESIGNED
++LOCAL_PRODUCT_MODULE := true
++LOCAL_DEX_PREOPT := false
++LOCAL_ENFORCE_USES_LIBRARIES := false
++include $(BUILD_PREBUILT)
++
++# Aurora Store 4.8.4 (com.aurora.store, build F-Droid 76, firma Aurora 5c83c767...f532), sha256 fd9c75d9
++# (= index-v2 F-Droid, 28/11): si aggiorna da F-Droid; per app Play (Downloader, Google WebView). Libreria non compressa.
++include $(CLEAR_VARS)
++LOCAL_MODULE := AuroraStore
++LOCAL_MODULE_CLASS := APPS
++LOCAL_MODULE_SUFFIX := .apk
++LOCAL_SRC_FILES := AuroraStore/AuroraStore.apk
++LOCAL_REPLACE_PREBUILT_APK_INSTALLED := $(LOCAL_PATH)/AuroraStore/AuroraStore.apk
++LOCAL_CERTIFICATE := PRESIGNED
++LOCAL_PRODUCT_MODULE := true
++LOCAL_DEX_PREOPT := false
++LOCAL_ENFORCE_USES_LIBRARIES := false
++include $(BUILD_PREBUILT)
++
++# LocalSend 1.18.2 arm64 (org.localsend.localsend_app, build F-Droid 643, firma 3220c353...e1d6), sha256 82ec3568
++# (= index-v2 F-Droid, 28/11): invio file telefono/PC -> TV in rete locale (al posto di "Send Files to TV", chiusa e
++# con pubblicita'); si aggiorna da F-Droid. Librerie non compresse (extractNativeLibs=false).
++include $(CLEAR_VARS)
++LOCAL_MODULE := LocalSend
++LOCAL_MODULE_CLASS := APPS
++LOCAL_MODULE_SUFFIX := .apk
++LOCAL_SRC_FILES := LocalSend/LocalSend.apk
++LOCAL_REPLACE_PREBUILT_APK_INSTALLED := $(LOCAL_PATH)/LocalSend/LocalSend.apk
++LOCAL_CERTIFICATE := PRESIGNED
++LOCAL_PRODUCT_MODULE := true
++LOCAL_DEX_PREOPT := false
+ LOCAL_ENFORCE_USES_LIBRARIES := false
+ include $(BUILD_PREBUILT)
+--- a/device/softwinner/apollo/t95-common/t95_product.mk
++++ b/device/softwinner/apollo/t95-common/t95_product.mk
+@@ -60,7 +60,7 @@
+ 
+ # app (t95-common/apps, APK originali firmati dagli autori): Arc Launcher home al posto di TvLauncher (b21, prima FLauncher),
+ # file manager Material Files, Cromite al posto del WebView AOSP 91
+-PRODUCT_PACKAGES += ArcLauncher MaterialFiles CromiteWebView SmartTube VLC Downloader FDroid
++PRODUCT_PACKAGES += ArcLauncher MaterialFiles CromiteWebView SmartTube VLC Downloader FDroid Obtainium AuroraStore LocalSend
+ # selettore file/cartelle di sistema (ACTION_OPEN_DOCUMENT_TREE): senza, Alpha Backup crasha e Material Files non aggiunge la SD
+ # (mainline.mk chiede GoogleDocumentsUIPrebuilt, che nel sorgente non c'e')
+ PRODUCT_PACKAGES += DocumentsUI

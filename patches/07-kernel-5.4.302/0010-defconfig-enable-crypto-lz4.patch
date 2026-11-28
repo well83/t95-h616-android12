@@ -1,0 +1,29 @@
+From a17a66bc8b9fe17a4740c56a4cd0d4b5b3797223 Mon Sep 17 00:00:00 2001
+From: well83 <well83@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 18:33:35 +0100
+Subject: [PATCH] arm64: defconfig: enable CRYPTO_LZ4 for zram
+
+init.sun50iw9p1.rc and init.ram.rc write lz4 to
+/sys/block/zram0/comp_algorithm, but CRYPTO_LZ4 was not set, so the
+write failed and zram silently fell back to lzo-rle.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm64/configs/sun50iw9p1smp_h618_android_defconfig | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/arch/arm64/configs/sun50iw9p1smp_h618_android_defconfig b/arch/arm64/configs/sun50iw9p1smp_h618_android_defconfig
+index 720d51a5f..8a8adeb1b 100644
+--- a/arch/arm64/configs/sun50iw9p1smp_h618_android_defconfig
++++ b/arch/arm64/configs/sun50iw9p1smp_h618_android_defconfig
+@@ -538,6 +538,7 @@ CONFIG_STATIC_USERMODEHELPER=y
+ CONFIG_SECURITY_SELINUX=y
+ CONFIG_CRYPTO_CHACHA20POLY1305=y
+ CONFIG_CRYPTO_XCBC=y
++CONFIG_CRYPTO_LZ4=y
+ CONFIG_CRYPTO_USER_API_HASH=y
+ CONFIG_CRYPTO_USER_API_SKCIPHER=y
+ CONFIG_CRYPTO_USER_API_RNG=y
+-- 
+2.56.1
+

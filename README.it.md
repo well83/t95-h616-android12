@@ -218,7 +218,7 @@ più la scheda di prova dell'immagine unica **t95-h616** / **apollo_t95h616**, c
 | `patches/10-b19-t95-axp313.patch` | b19: DocumentsUI (lo toglieva l'override di `TvdFileManager`), SELinux: le app leggono la temperatura della CPU (`sysfs_thermal`, `sysfs_temp`). Per la scheda AXP313A: `PRODUCT_BOARD` da `T95_BOARD` (sostituito dai due prodotti della patch 14), sospensione leggera s2idle (`axp313-s2idle.rc`, `/sys/power/mem_sleep` → `sysfs_power`), BCM43342 in `libhwinfo.c`, `config.txt` AP6334 con ccode XZ/11. Solo build di prova (`T95_LOGGER=1`): raccoglitore di log `t95log` (dmesg/logcat in `/sdcard/T95_LOG`) |
 | `patches/11-b21-t95.patch` | b20/b21: animazioni 0,5x di default (overlay SettingsProvider `defaults.xml`), privacy locale Bluetooth LE solo se il controller ha la LL privacy (`btif_dm.cc`), Arc Launcher al posto di FLauncher (`apps/Android.mk`, `apollo_t95.mk`), VLC da F-Droid. Lo sfondo lo crea `tools/t95_wallpaper.py` |
 | `patches/12-arclauncher-1.0.10-t95.patch` | [Arc Launcher](https://github.com/meddouribadis/arclauncher) (tag 1.0.10): sfondo scuro di default; dalla b23 (1.0.10-t95.4) niente Preferiti di default (la home si apre su All Apps) ed evidenziazione del focus sempre attiva (`FocusHighlightStrategy.alwaysTraditional`). Build: Flutter 3.41.9, `flutter build apk --release --flavor play --split-per-abi --target-platform android-arm64` (il flavor `play` non ha l'auto-aggiornamento) |
-| `patches/07-kernel-5.4.302/` | kernel 5.4.125 → 5.4.302 (dalla b18): script di merge ACK, conflitti risolti, 0001–0003 (0003 = correzione del blocco dopo la sospensione), solo scheda AXP313A: 0004 = BCM43342 nel bcmdhd, 0005 = l'host-wake del Wi-Fi non sveglia più il sistema (`oob_wake=0`, corregge s2idle); dalla b25 (t95-axp806, t95-h616): 0006 = modalità di tensione dei banchi di pin senza `vcc-pX` da `PIO_POW_VAL`; dalla u4 (t95-h616): 0007 = ripristinato il controllo `CAP_SYS_RAWIO` per `/dev/mem` e `/dev/port`, 0008 = driver `ssv6x5x` (Wi-Fi iComm SV6256P); dalla u4-iec3: 0009 = `bcmdhd` senza `MFP` (il firmware LG642/BCM43342 non ha PMF). Vedi [Kernel](#kernel) |
+| `patches/07-kernel-5.4.302/` | kernel 5.4.125 → 5.4.302 (dalla b18): script di merge ACK, conflitti risolti, 0001–0003 (0003 = correzione del blocco dopo la sospensione), solo scheda AXP313A: 0004 = BCM43342 nel bcmdhd, 0005 = l'host-wake del Wi-Fi non sveglia più il sistema (`oob_wake=0`, corregge s2idle); dalla b25 (t95-axp806, t95-h616): 0006 = modalità di tensione dei banchi di pin senza `vcc-pX` da `PIO_POW_VAL`; dalla u4 (t95-h616): 0007 = ripristinato il controllo `CAP_SYS_RAWIO` per `/dev/mem` e `/dev/port`, 0008 = driver `ssv6x5x` (Wi-Fi iComm SV6256P); dalla u4-iec3: 0009 = `bcmdhd` senza `MFP` (il firmware LG642/BCM43342 non ha PMF); dalla u5: 0010 = `CRYPTO_LZ4` (zram comprime con lz4; prima la scrittura di `lz4` in `comp_algorithm` falliva e zram ripiegava su lzo-rle). Vedi [Kernel](#kernel) |
 | `patches/13-b23-t95.patch` | b23: gestore Allwinner delle app in background senza blocchi (`device/softwinner/common/config/awbms_config`: `blockBroadcast`, `skipService` a false), così le app dell'utente ricevono `BOOT_COMPLETED` e possono avviare servizi; commento di Arc in `apps/Android.mk` |
 | `patches/14-split-boards-t95axp806-t95axp313.patch` | b23: un prodotto per scheda. `apollo_t95.mk` → `t95-common/t95_product.mk` (comune), nuovi `apollo_t95axp806.mk` / `apollo_t95axp313.mk`, cartelle dispositivo `apollo-t95axp806` / `apollo-t95axp313` (BoardConfig, `system/`, camera); apps, overlay, sepolicy, `t95/`, `t95log/` spostati in `t95-common`. Contiene rinomine: va applicata con `git apply` |
 | `patches/15-b24-fd655-boot.patch` | b24: il display frontale mostra `boot` pochi secondi dopo l'accensione, come il firmware stock (`fd655.rc`: `on early-init`); prima restava spento finché non partiva il servizio orologio (10–15 s) |
@@ -232,6 +232,10 @@ più la scheda di prova dell'immagine unica **t95-h616** / **apollo_t95h616**, c
 | `patches/19-u4-iec2-audio-getaudioport-null.patch` | u4-iec2 (pre-release di prova `t95-h616-u4-iec2`): u4-iec1 + correzione di un crash del HAL audio. `audio.primary.apollo` dichiara l'API 7.0 ma non imposta né `get_audio_port` né `get_audio_port_v7`; il wrapper HIDL (`hardware/interfaces/audio/core/all-versions/default/Device.cpp`) chiamava il puntatore NULL a ogni connessione di un dispositivo (`getAudioPort` da AudioPolicyManager) e il HAL audio andava in crash (pc=0). Ora restituisce `NOT_SUPPORTED`, come in LineageOS (segnalato da waploga) |
 | `patches/20-u4-iec3-iec61937-direct.patch` | u4-iec3 (pre-release di prova `t95-h616-u4-iec3`): u4-iec2 + correzioni del passthrough HDMI trovate da waploga. Allwinner ha cambiato `audio_is_linear_pcm()` (`system/media`, `audio.h`) e IEC61937 conta come PCM lineare: `AudioTrack::set()` non forzava `DIRECT` e le tracce IEC61937 finivano nel mixer PCM (`isTrackAllowed_l: invalid format`). Ora `AudioTrack.cpp` forza `DIRECT` (e toglie `FAST`) per `AUDIO_FORMAT_IEC61937`; `audio.h` non è cambiato. `audio_policy_configuration.xml`: `HDMI Out` in `attachedDevices` del modulo primary |
 | `patches/21-u4-iec3-wpa-supplicant-no-sha256-akm-without-pmf.patch` | u4-iec3: Wi-Fi LG642 (BCM43342) con router che hanno 802.11w "facoltativo". `setKeyMgmt()` dell'HIDL del supplicant aggiunge PSK-SHA256 a ogni rete WPA-PSK e `wpa_supplicant` lo sceglieva; il vecchio firmware Broadcom non riesce ad associarsi (`ASSOC-REJECT status_code=1`). Ora, se il driver non ha BIP (PMF impossibile), `wpa_supplicant.c` non sceglie PSK-SHA256 / 802.1X-SHA256 quando c'è anche PSK / 802.1X normale. I chip con PMF non cambiano. Va insieme al kernel 0009 |
+| `patches/17b-arclauncher-1.2.2-t95.patch` | [Arc Launcher](https://github.com/meddouribadis/arclauncher) (tag 1.2.2), dalla u5 (1.2.2-t95.1): le stesse modifiche della patch 17a sulla 1.2.2 (app disattivate nascoste, HOME torna in cima, niente livello di sfocatura se la sfocatura è spenta, correzioni a focus e griglia). Dalla 1.2.2 la variante `play` sceglie il file dello sfondo con il selettore di sistema (DocumentsUI) e non chiede più i permessi su foto e video. Build come per la patch 12 |
+| `patches/22-u6-no-aw-zram-flush-at-boot.patch` | u6: niente flush zram di Allwinner all'avvio (`ActivityManagerService.java`). Sui box sotto i 2 GB segnava come inattive tutte le pagine di zram subito dopo l'avvio e le scriveva nel file di backing sulla eMMC (~200 MB a ogni avvio su un box da 1 GiB), quindi le prime aperture delle app dopo l'avvio le rileggevano dalla flash (prova A/B sul box da 1 GiB: prima apertura, mediana 3285 contro 2895 ms, picchi di 7–9 s). Sui box da 2 GB (senza backing device) il thread controllava `backing_dev` ogni 30 s per sempre. Il writeback AOSP delle pagine inattive resta attivo. Il firmware stock A29 non ha nessun writeback |
+| `patches/23-u6-uboot-bootdelay1-ctrlc.patch` | u6: U-Boot aspetta 1 s (`bootdelay=1` in `device/softwinner/apollo/common/system/env.cfg`, l'env usato dal `pack` di Android) e si ferma solo con Ctrl+C (`AUTOBOOT_KEYED`; in U-Boot 2018.07 `AUTOBOOT_KEYED_CTRLC` non ferma l'autoboot, quindi `common/autoboot.c` riceve il controllo di upstream, più una protezione contro un overflow quando non ci sono stringhe di stop). Gli altri caratteri, per esempio i disturbi su una linea RX della UART scollegata, non fermano l'avvio |
+| `patches/24-u5-apps-obtainium-aurora-localsend.patch` | u5: `apps/Android.mk` e `t95_product.mk`: Obtainium 1.7.4, Aurora Store 4.8.4 e LocalSend 1.18.2 (build F-Droid, si aggiornano da F-Droid), SmartTube 32.80 stable (build GitHub: si aggiorna dall'interno dell'app), F-Droid 2.0.3, commenti per Arc 1.2.2-t95.1 |
 | `tools/bl31_t95_patch.py` | crea `bin/bl31_<scheda>.bin` (`bl31_t95-axp806.bin`, `bl31_t95-axp313.bin`; `pack` lo sceglie in base al nome della scheda) da `bl31.bin`: salta il "hardware check" che accetta solo H618 (0x1F4C). Con `--fakeoff` aggiunge anche il vecchio aggiramento dello spegnimento delle b13–b15 (PSCI SYSTEM_OFF, 0x1CF0..0x1D00), non più necessario dalla b16 |
 | `tools/t95_board_dts.py` | genera il `board.dts` t95-axp806 da quello p2 (il risultato è già in `configs/t95-axp806`) |
 | `tools/t95_sys_config.py` | genera il `sys_config.fex` t95-axp806 da quello p2 + il `sys_config.fex` del T95 originale |
@@ -255,9 +259,9 @@ cp -a ../t95-h616-android12/longan .                         # cartelle delle sc
 cp -a device/softwinner/apollo/apollo-p2 device/softwinner/apollo/apollo-t95
 cp    device/softwinner/apollo/apollo_p2.mk device/softwinner/apollo/apollo_t95.mk
 bash ../t95-h616-android12/patches/07-kernel-5.4.302/merge-ack-5.4.302.sh longan/kernel/linux-5.4 ~/k302   # kernel 5.4.302
-git -C ~/k302/linux-5.4 am $PWD/../t95-h616-android12/patches/07-kernel-5.4.302/000[4-9]-*.patch   # dalla b25: 0004-0006, dalla u4: 0007-0008, dalla u4-iec3: 0009
+git -C ~/k302/linux-5.4 am $PWD/../t95-h616-android12/patches/07-kernel-5.4.302/{000[4-9],0010}-*.patch   # dalla b25: 0004-0006, dalla u4: 0007-0008, dalla u4-iec3: 0009, dalla u5: 0010
 rsync -a --delete --exclude=.git ~/k302/linux-5.4/ longan/kernel/linux-5.4/
-for p in 03a 03b 04 05 08 09 10 11 13 14 15 16 16a 17 18 19 20 21; do git apply -p1 ../t95-h616-android12/patches/$p-*.patch; done   # 14: solo git apply (rinomine)
+for p in 03a 03b 04 05 08 09 10 11 13 14 15 16 16a 17 18 19 20 21 22 23 24; do git apply -p1 ../t95-h616-android12/patches/$p-*.patch; done   # 14: solo git apply (rinomine)
 B=device/softwinner/apollo/common/media/bootanimation/bootanimation.zip
 python3 ../t95-h616-android12/tools/t95_bootsound.py $B $B.new -24 && mv $B.new $B   # musica di avvio -24 dB
 python3 ../t95-h616-android12/tools/t95_wallpaper.py device/softwinner/apollo/t95-common/overlay/frameworks/base/core/res/res
@@ -267,9 +271,9 @@ python3 ../t95-h616-android12/tools/bl31_t95_patch.py longan/device/config/chips
 
 Gli APK delle app vanno in `device/softwinner/apollo/t95-common/apps/<Nome>/`. Estrai le librerie native
 di ogni APK in `apps/<Nome>/lib/arm64/`; vedi `apps/Android.mk`, che riporta anche lo SHA-256 di ogni APK:
-ArcLauncher (compilato con la patch 17a; fino alla b24 la patch 12 per la 1.0.10; fino alla b19 FLauncher con la patch 06),
-MaterialFiles 1.7.5 (F-Droid), CromiteWebView 153.0.8010.37 (arm64 SystemWebView), SmartTube 32.68 stable, VLC 3.7.2 arm64
-(build F-Droid), Downloader 2.0.4 (+ `split_config.*`), F-Droid 2.0.2.
+ArcLauncher (compilato con la patch 17b dalla u5; fino alla u4 la patch 17a per la 1.2.0; fino alla b24 la patch 12 per la 1.0.10; fino alla b19 FLauncher con la patch 06),
+MaterialFiles 1.7.5 (F-Droid), CromiteWebView 153.0.8010.37 (arm64 SystemWebView), SmartTube 32.80 stable (build GitHub), VLC 3.7.2 arm64
+(build F-Droid), Downloader 2.0.4 (+ `split_config.*`), F-Droid 2.0.3, Obtainium 1.7.4 arm64, AuroraStore 4.8.4, LocalSend 1.18.2 arm64 (build F-Droid).
 
 Chiavi: metti le tue `toc_keys` in `vendor/security/toc_keys` (secure boot, vbmeta) e genera le tue chiavi
 delle app:
@@ -301,7 +305,7 @@ Per H61X-T95MAX-AXP313A-V3.0 (XR819) esegui `tools/t95_axp313_xr819_dts.sh` su `
 (tieni una copia dei due `board.dts` e rimettili dopo).
 Dalla b25 la build t95-axp806 copre anche la H616-T95MAX-V4.0 con XR819 (niente script).
 
-Immagine unica di prova: kernel con 0001-0006 (dalla u4: 0001-0008, dalla u4-iec3: 0001-0009), i firmware Wi-Fi/BT della scheda AXP313A come sopra, `bin/bl31_t95-h616.bin`
+Immagine unica di prova: kernel con 0001-0006 (dalla u4: 0001-0008, dalla u4-iec3: 0001-0009, dalla u5: 0001-0010), i firmware Wi-Fi/BT della scheda AXP313A come sopra, `bin/bl31_t95-h616.bin`
 (stesso strumento), poi compila con `-b t95-h616` e `lunch apollo_t95h616-user`. Immagine: `longan/out/h618_android12_t95-h616_uart0_secure_v0.img`.
 Controllo nel log UART all'avvio: `sunxi overlay merged ok` e `kernel fdt: sunxi overlay merged ok` sulle schede con AXP806,
 `not need merged sunxi overlay` sulle schede con AXP313A.
@@ -419,8 +423,8 @@ confermato che la build si avvia.
 - Le patch ad AOSP, al BSP Allwinner e ai device tree seguono la licenza dei file che modificano
   (soprattutto Apache-2.0; il kernel e i file in `patches/07-kernel-5.4.302/resolved/` sono
   GPL-2.0).
-- `patches/06-flauncher-v2025.07.001-t95.patch` è una modifica a FLauncher, `patches/12-arclauncher-1.0.10-t95.patch` e
-  `patches/17a-arclauncher-1.2.0-t95.patch` sono modifiche ad Arc Launcher, tutte GPL-3.0.
+- `patches/06-flauncher-v2025.07.001-t95.patch` è una modifica a FLauncher, `patches/12-arclauncher-1.0.10-t95.patch`,
+  `patches/17a-arclauncher-1.2.0-t95.patch` e `patches/17b-arclauncher-1.2.2-t95.patch` sono modifiche ad Arc Launcher, tutte GPL-3.0.
 - Gli strumenti in `tools/` e la documentazione sono sotto Apache-2.0 (vedi [LICENSE](LICENSE)).
 - Le app preinstallate nell'immagine non sono modificate (tranne FLauncher / Arc Launcher) e mantengono licenze e firme
   dei loro autori.

@@ -1,0 +1,23 @@
+--- a/frameworks/base/services/core/java/com/android/server/am/ActivityManagerService.java
++++ b/frameworks/base/services/core/java/com/android/server/am/ActivityManagerService.java
+@@ -4823,15 +4823,11 @@
+             /*AW_CODE:end*/
+ 
+             /*AW_CODE: dram size < 2G,flush zram to disk.luoweijian*/
+-            try {
+-                final ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+-                ActivityManager.getService().getMemoryInfo(info);
+-                if(info.totalMem < (2.0f * 1024 * 1024 * 1024)) {
+-                    refreshZramWriteback();
+-                }
+-            } catch (RemoteException e) {
+-                Slog.d(TAG,"Cannot obtain MemoryInfo");
+-            }
++            // T95: disabled. At every boot it marked ALL zram pages idle and wrote them to the
++            // backing file (~200 MB on eMMC on a 1 GiB box), so the first app launches after boot
++            // read their pages back from flash (A/B test: first launch median +13%, peaks 7-9 s).
++            // On 2 GB boxes (no backing device) the thread polled backing_dev every 30 s forever.
++            // The AOSP idle writeback (ZramWriteback.scheduleZramWriteback) stays enabled.
+             /*AW_CODE:end*/
+ 
+             //AW:BOOTEVENT

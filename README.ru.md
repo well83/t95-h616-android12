@@ -208,7 +208,7 @@ USB) находится в ПЗУ процессора, стереть его н
 | `patches/10-b19-t95-axp313.patch` | b19: DocumentsUI (его убирал override `TvdFileManager`), SELinux: приложения читают температуру процессора (`sysfs_thermal`, `sysfs_temp`). Для платы AXP313A: `PRODUCT_BOARD` из `T95_BOARD` (заменено двумя продуктами патча 14), лёгкий сон s2idle (`axp313-s2idle.rc`, `/sys/power/mem_sleep` → `sysfs_power`), BCM43342 в `libhwinfo.c`, `config.txt` AP6334 с ccode XZ/11. Только для тестовых сборок (`T95_LOGGER=1`): сборщик логов `t95log` (dmesg/logcat в `/sdcard/T95_LOG`) |
 | `patches/11-b21-t95.patch` | b20/b21: анимации 0,5x по умолчанию (overlay SettingsProvider `defaults.xml`), Bluetooth LE local privacy только если контроллер умеет LL privacy (`btif_dm.cc`), Arc Launcher вместо FLauncher (`apps/Android.mk`, `apollo_t95.mk`), VLC из F-Droid. Фон создаёт `tools/t95_wallpaper.py` |
 | `patches/12-arclauncher-1.0.10-t95.patch` | [Arc Launcher](https://github.com/meddouribadis/arclauncher) (тег 1.0.10): тёмный фон по умолчанию; с b23 (1.0.10-t95.4) нет «Избранного» по умолчанию (главный экран открывается на All Apps) и подсветка фокуса всегда включена (`FocusHighlightStrategy.alwaysTraditional`). Сборка: Flutter 3.41.9, `flutter build apk --release --flavor play --split-per-abi --target-platform android-arm64` (во flavor `play` нет самообновления) |
-| `patches/07-kernel-5.4.302/` | ядро 5.4.125 → 5.4.302 (с b18): скрипт merge ACK, разрешённые конфликты, 0001–0003 (0003 — исправление зависания после сна), только плата AXP313A: 0004 — BCM43342 в bcmdhd, 0005 — host-wake Wi-Fi больше не будит систему (`oob_wake=0`, исправляет s2idle); с b25 (t95-axp806, t95-h616): 0006 — режим напряжения банков выводов без `vcc-pX` по `PIO_POW_VAL`; с u4 (t95-h616): 0007 — возвращена проверка `CAP_SYS_RAWIO` для `/dev/mem` и `/dev/port`, 0008 — драйвер `ssv6x5x` (Wi-Fi iComm SV6256P); с u4-iec3: 0009 = `bcmdhd` без `MFP` (прошивка LG642/BCM43342 не умеет PMF). См. [Ядро](#ядро) |
+| `patches/07-kernel-5.4.302/` | ядро 5.4.125 → 5.4.302 (с b18): скрипт merge ACK, разрешённые конфликты, 0001–0003 (0003 — исправление зависания после сна), только плата AXP313A: 0004 — BCM43342 в bcmdhd, 0005 — host-wake Wi-Fi больше не будит систему (`oob_wake=0`, исправляет s2idle); с b25 (t95-axp806, t95-h616): 0006 — режим напряжения банков выводов без `vcc-pX` по `PIO_POW_VAL`; с u4 (t95-h616): 0007 — возвращена проверка `CAP_SYS_RAWIO` для `/dev/mem` и `/dev/port`, 0008 — драйвер `ssv6x5x` (Wi-Fi iComm SV6256P); с u4-iec3: 0009 = `bcmdhd` без `MFP` (прошивка LG642/BCM43342 не умеет PMF); с u5: 0010 = `CRYPTO_LZ4` (zram сжимает lz4; раньше запись `lz4` в `comp_algorithm` не проходила, и zram откатывался на lzo-rle). См. [Ядро](#ядро) |
 | `patches/13-b23-t95.patch` | b23: менеджер фоновых процессов Allwinner без блокировок (`device/softwinner/common/config/awbms_config`: `blockBroadcast`, `skipService` = false) — приложения пользователя получают `BOOT_COMPLETED` и могут запускать сервисы; комментарий Arc в `apps/Android.mk` |
 | `patches/14-split-boards-t95axp806-t95axp313.patch` | b23: по продукту на плату. `apollo_t95.mk` → `t95-common/t95_product.mk` (общий), новые `apollo_t95axp806.mk` / `apollo_t95axp313.mk`, папки устройств `apollo-t95axp806` / `apollo-t95axp313` (BoardConfig, `system/`, camera); apps, overlay, sepolicy, `t95/`, `t95log/` перенесены в `t95-common`. Содержит переименования: применять через `git apply` |
 | `patches/15-b24-fd655-boot.patch` | b24: передний дисплей показывает `boot` через несколько секунд после включения, как стоковая прошивка (`fd655.rc`: `on early-init`); раньше он был тёмным до запуска службы часов (10–15 с) |
@@ -222,6 +222,10 @@ USB) находится в ПЗУ процессора, стереть его н
 | `patches/19-u4-iec2-audio-getaudioport-null.patch` | u4-iec2 (тестовый pre-release `t95-h616-u4-iec2`): u4-iec1 + исправление падения аудио-HAL. `audio.primary.apollo` объявляет API 7.0, но не задаёт ни `get_audio_port`, ни `get_audio_port_v7`; HIDL-обёртка (`hardware/interfaces/audio/core/all-versions/default/Device.cpp`) вызывала нулевой указатель при каждом подключении устройства (`getAudioPort` из AudioPolicyManager), и аудио-HAL падал (pc=0). Теперь она возвращает `NOT_SUPPORTED`, как в LineageOS (сообщил waploga) |
 | `patches/20-u4-iec3-iec61937-direct.patch` | u4-iec3 (тестовый pre-release `t95-h616-u4-iec3`): u4-iec2 + исправления HDMI passthrough, найденные waploga. Allwinner изменил `audio_is_linear_pcm()` (`system/media`, `audio.h`): IEC61937 считается линейным PCM, поэтому `AudioTrack::set()` не выставлял `DIRECT`, и треки IEC61937 попадали в PCM-микшер (`isTrackAllowed_l: invalid format`). Теперь `AudioTrack.cpp` для `AUDIO_FORMAT_IEC61937` выставляет `DIRECT` (и снимает `FAST`); `audio.h` не изменён. `audio_policy_configuration.xml`: `HDMI Out` в `attachedDevices` модуля primary |
 | `patches/21-u4-iec3-wpa-supplicant-no-sha256-akm-without-pmf.patch` | u4-iec3: Wi-Fi LG642 (BCM43342) с роутерами, где 802.11w «optional». HIDL `setKeyMgmt()` супликанта добавляет PSK-SHA256 к каждой сети WPA-PSK, и `wpa_supplicant` выбирал его; старая прошивка Broadcom с ним не ассоциируется (`ASSOC-REJECT status_code=1`). Теперь, если драйвер не умеет BIP (PMF невозможен), `wpa_supplicant.c` не выбирает PSK-SHA256 / 802.1X-SHA256, когда предлагается и обычный PSK / 802.1X. Чипы с поддержкой PMF не затронуты. Вместе с ядром 0009 |
+| `patches/17b-arclauncher-1.2.2-t95.patch` | [Arc Launcher](https://github.com/meddouribadis/arclauncher) (тег 1.2.2), с u5 (1.2.2-t95.1): те же изменения, что в патче 17a, на 1.2.2 (отключённые приложения скрыты, HOME возвращает наверх, нет слоя размытия, если размытие выключено, исправления фокуса и сетки). С 1.2.2 вариант `play` выбирает файл обоев системным окном выбора (DocumentsUI) и больше не просит разрешения на фото и видео. Сборка как для патча 12 |
+| `patches/22-u6-no-aw-zram-flush-at-boot.patch` | u6: нет сброса zram от Allwinner при загрузке (`ActivityManagerService.java`). На приставках меньше 2 ГБ он сразу после загрузки помечал все страницы zram неактивными и записывал их в файл подкачки на eMMC (~200 МБ при каждой загрузке на приставке с 1 ГиБ), и первые запуски приложений после загрузки читали их обратно с флеш-памяти (тест A/B на приставке с 1 ГиБ: первый запуск, медиана 3285 против 2895 мс, пики 7–9 с). На приставках с 2 ГБ (без backing device) поток проверял `backing_dev` каждые 30 с бесконечно. Writeback неактивных страниц из AOSP остаётся. В стоковой прошивке A29 writeback нет вообще |
+| `patches/23-u6-uboot-bootdelay1-ctrlc.patch` | u6: U-Boot ждёт 1 с (`bootdelay=1` в `device/softwinner/apollo/common/system/env.cfg`, env, который использует `pack` Android) и останавливается только по Ctrl+C (`AUTOBOOT_KEYED`; в U-Boot 2018.07 `AUTOBOOT_KEYED_CTRLC` не останавливает автозагрузку, поэтому в `common/autoboot.c` добавлена проверка из upstream и защита от переполнения, когда строк остановки нет). Другие символы, например помехи на неподключённой линии RX UART, загрузку не останавливают |
+| `patches/24-u5-apps-obtainium-aurora-localsend.patch` | u5: `apps/Android.mk` и `t95_product.mk`: Obtainium 1.7.4, Aurora Store 4.8.4 и LocalSend 1.18.2 (сборки F-Droid, обновляются из F-Droid), SmartTube 32.80 stable (сборка с GitHub: обновляется изнутри приложения), F-Droid 2.0.3, комментарии для Arc 1.2.2-t95.1 |
 | `tools/bl31_t95_patch.py` | создаёт `bin/bl31_<плата>.bin` (`bl31_t95-axp806.bin`, `bl31_t95-axp313.bin`; `pack` выбирает его по имени платы) из `bl31.bin`: пропуск «hardware check» только для H618 (0x1F4C). С `--fakeoff` — ещё старый обход выключения из b13–b15 (PSCI SYSTEM_OFF, 0x1CF0..0x1D00), с b16 не нужен |
 | `tools/t95_board_dts.py` | генератор `board.dts` t95-axp806 из p2 (результат уже в `configs/t95-axp806`) |
 | `tools/t95_sys_config.py` | генератор `sys_config.fex` t95-axp806 из p2 + стокового `sys_config.fex` T95 |
@@ -243,9 +247,9 @@ cp -a ../t95-h616-android12/longan .                         # папки пла
 cp -a device/softwinner/apollo/apollo-p2 device/softwinner/apollo/apollo-t95
 cp    device/softwinner/apollo/apollo_p2.mk device/softwinner/apollo/apollo_t95.mk
 bash ../t95-h616-android12/patches/07-kernel-5.4.302/merge-ack-5.4.302.sh longan/kernel/linux-5.4 ~/k302   # ядро 5.4.302
-git -C ~/k302/linux-5.4 am $PWD/../t95-h616-android12/patches/07-kernel-5.4.302/000[4-9]-*.patch   # с b25: 0004-0006, с u4: 0007-0008, с u4-iec3: 0009
+git -C ~/k302/linux-5.4 am $PWD/../t95-h616-android12/patches/07-kernel-5.4.302/{000[4-9],0010}-*.patch   # с b25: 0004-0006, с u4: 0007-0008, с u4-iec3: 0009, с u5: 0010
 rsync -a --delete --exclude=.git ~/k302/linux-5.4/ longan/kernel/linux-5.4/
-for p in 03a 03b 04 05 08 09 10 11 13 14 15 16 16a 17 18 19 20 21; do git apply -p1 ../t95-h616-android12/patches/$p-*.patch; done   # 14: только git apply (переименования)
+for p in 03a 03b 04 05 08 09 10 11 13 14 15 16 16a 17 18 19 20 21 22 23 24; do git apply -p1 ../t95-h616-android12/patches/$p-*.patch; done   # 14: только git apply (переименования)
 B=device/softwinner/apollo/common/media/bootanimation/bootanimation.zip
 python3 ../t95-h616-android12/tools/t95_bootsound.py $B $B.new -24 && mv $B.new $B   # звук загрузки -24 дБ
 python3 ../t95-h616-android12/tools/t95_wallpaper.py device/softwinner/apollo/t95-common/overlay/frameworks/base/core/res/res
@@ -255,9 +259,9 @@ python3 ../t95-h616-android12/tools/bl31_t95_patch.py longan/device/config/chips
 
 APK приложений кладутся в `device/softwinner/apollo/t95-common/apps/<Имя>/`, нативные библиотеки из APK
 распаковать в `apps/<Имя>/lib/arm64/` (см. `apps/Android.mk`, там же SHA-256 каждого APK): ArcLauncher
-(собранный с патчем 17a; до b24 патч 12 для 1.0.10; до b19 FLauncher с патчем 06), MaterialFiles 1.7.5 (F-Droid),
-CromiteWebView 153.0.8010.37 (arm64 SystemWebView), SmartTube 32.68 stable, VLC 3.7.2 arm64 (сборка F-Droid), Downloader 2.0.4
-(+ `split_config.*`), F-Droid 2.0.2.
+(собранный с патчем 17b с u5; до u4 патч 17a для 1.2.0; до b24 патч 12 для 1.0.10; до b19 FLauncher с патчем 06), MaterialFiles 1.7.5 (F-Droid),
+CromiteWebView 153.0.8010.37 (arm64 SystemWebView), SmartTube 32.80 stable (сборка с GitHub), VLC 3.7.2 arm64 (сборка F-Droid), Downloader 2.0.4
+(+ `split_config.*`), F-Droid 2.0.3, Obtainium 1.7.4 arm64, AuroraStore 4.8.4, LocalSend 1.18.2 arm64 (сборки F-Droid).
 
 Комментарии в патчах и инструментах — на русском (проект сначала публиковался на 4PDA).
 
@@ -290,7 +294,7 @@ Wi-Fi/BT этой платы из её стокового `/vendor/etc/firmware`
 (сохраните копию двух `board.dts` и верните их после сборки).
 С b25 сборка t95-axp806 покрывает и H616-T95MAX-V4.0 с XR819 (скрипт не нужен).
 
-Единый тестовый образ: ядро с 0001-0006 (с u4: 0001-0008, с u4-iec3: 0001-0009), прошивки Wi-Fi/BT платы AXP313A как выше, `bin/bl31_t95-h616.bin` (тот же
+Единый тестовый образ: ядро с 0001-0006 (с u4: 0001-0008, с u4-iec3: 0001-0009, с u5: 0001-0010), прошивки Wi-Fi/BT платы AXP313A как выше, `bin/bl31_t95-h616.bin` (тот же
 инструмент), затем собирайте с `-b t95-h616` и `lunch apollo_t95h616-user`. Образ: `longan/out/h618_android12_t95-h616_uart0_secure_v0.img`.
 Проверка по логу UART при загрузке: `sunxi overlay merged ok` и `kernel fdt: sunxi overlay merged ok` на платах с AXP806,
 `not need merged sunxi overlay` на платах с AXP313A.
@@ -399,8 +403,8 @@ T95 бывают с другим PMIC (например AXP313A/AXP1530), пам
   Allwinner (`configs/p2`) и остаются под лицензией этих файлов.
 - Патчи к AOSP, BSP Allwinner и device tree — под лицензией изменяемых файлов (в основном Apache-2.0;
   ядро и файлы в `patches/07-kernel-5.4.302/resolved/` — GPL-2.0).
-- `patches/06-flauncher-v2025.07.001-t95.patch` — изменение FLauncher, `patches/12-arclauncher-1.0.10-t95.patch` и
-  `patches/17a-arclauncher-1.2.0-t95.patch` — изменения Arc Launcher, все GPL-3.0.
+- `patches/06-flauncher-v2025.07.001-t95.patch` — изменение FLauncher, `patches/12-arclauncher-1.0.10-t95.patch`,
+  `patches/17a-arclauncher-1.2.0-t95.patch` и `patches/17b-arclauncher-1.2.2-t95.patch` — изменения Arc Launcher, все GPL-3.0.
 - Инструменты в `tools/` и документация — Apache-2.0 (см. [LICENSE](LICENSE)).
 - Предустановленные приложения не изменены (кроме FLauncher / Arc Launcher), лицензии и подписи — авторов.
 
