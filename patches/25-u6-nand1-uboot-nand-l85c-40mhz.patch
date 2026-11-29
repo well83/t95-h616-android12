@@ -1,0 +1,38 @@
+--- a/longan/brandy/brandy-2.0/u-boot-2018/drivers/sunxi_flash/nand/common1/phy-nand/rawnand/rawnand_ids.c
++++ b/longan/brandy/brandy-2.0/u-boot-2018/drivers/sunxi_flash/nand/common1/phy-nand/rawnand/rawnand_ids.c
+@@ -639,7 +639,7 @@
+ 		.operation_opt = NAND_MULTI_PROGRAM | NAND_RANDOM | NAND_READ_RETRY | NAND_FIND_ID_TAB_BY_NAME |
+ 			NAND_READ_UNIQUE_ID | MICRON_0x41_LSB_PAGE | NAND_ONFI_SYNC_RESET_OP,
+ 		.valid_blk_ratio = VALID_BLK_RATIO_DEFAULT,
+-		.access_freq = 75,
++		.access_freq = 40,
+ 		.ecc_mode = BCH_40,
+ 		.read_retry_type = 0x410c01,
+ 		.ddr_type = ONFI_DDR,
+@@ -653,7 +653,7 @@
+ 		.ddr_info_no = DDR_INFO_PARAS1_DRV_2,
+ 		.id_number = 0x7,
+ 		.max_blk_erase_times = 1500,
+-		.access_high_freq = 75,
++		.access_high_freq = 40,
+ 	},
+ 	{
+ 		.name = "FxxL95B71KDBABH6",
+@@ -768,7 +768,7 @@
+ 			NAND_FIND_ID_TAB_BY_NAME_CANCEL | NAND_READ_UNIQUE_ID | MICRON_0x41_LSB_PAGE |
+ 			NAND_ONFI_SYNC_RESET_OP,
+ 		.valid_blk_ratio = VALID_BLK_RATIO_DEFAULT,
+-		.access_freq = 75,
++		.access_freq = 40,
+ 		.ecc_mode = BCH_40,
+ 		.read_retry_type = 0x410c01,
+ 		.ddr_type = ONFI_DDR,
+@@ -782,7 +782,7 @@
+ 		.ddr_info_no = DDR_INFO_PARAS1_DRV_2,
+ 		.id_number = 0xC,
+ 		.max_blk_erase_times = 1500,
+-		.access_high_freq = 75,
++		.access_high_freq = 40,
+ 	},
+ 	{
+ 		.name = "MT29F256G08CJABA",

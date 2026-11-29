@@ -1,0 +1,61 @@
+From e0aafef8ce90cdba12da046484738307318a45f8 Mon Sep 17 00:00:00 2001
+From: well83 <well83@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 11:37:07 +0100
+Subject: [PATCH] nand: rawnand: run Micron/SpecTek L85C at 40 MHz like the
+ stock firmware
+
+The T95 H616 boards with raw NAND use a SpecTek/Micron L85C chip
+(marking "PFC52 -10AL", ID 2C 84 64 3C A9 04). The stock A29 firmware
+and iconBIT A32 (NAND driver v1.17 / kernel 4.9) run it at 40 MHz;
+this BSP had 75 MHz for the FxxL85C71KSBAB and MT29F128G08CBEBB3W
+entries. Use access_freq/access_high_freq = 40 like the stock tables.
+FxxL85C71KSBAR (SDR) was already 40.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ modules/nand/common1/phy-nand/rawnand/rawnand_ids.c | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/modules/nand/common1/phy-nand/rawnand/rawnand_ids.c b/modules/nand/common1/phy-nand/rawnand/rawnand_ids.c
+index 91e943e50..c99b304cc 100755
+--- a/modules/nand/common1/phy-nand/rawnand/rawnand_ids.c
++++ b/modules/nand/common1/phy-nand/rawnand/rawnand_ids.c
+@@ -636,7 +636,7 @@ struct sunxi_nand_flash_device raw_micron[] = {
+ 		.operation_opt = NAND_MULTI_PROGRAM | NAND_RANDOM | NAND_READ_RETRY | NAND_FIND_ID_TAB_BY_NAME |
+ 			NAND_READ_UNIQUE_ID | MICRON_0x41_LSB_PAGE | NAND_ONFI_SYNC_RESET_OP,
+ 		.valid_blk_ratio = VALID_BLK_RATIO_DEFAULT,
+-		.access_freq = 75,
++		.access_freq = 40,
+ 		.ecc_mode = BCH_40,
+ 		.read_retry_type = 0x410c01,
+ 		.ddr_type = ONFI_DDR,
+@@ -650,7 +650,7 @@ struct sunxi_nand_flash_device raw_micron[] = {
+ 		.ddr_info_no = DDR_INFO_PARAS1_DRV_2,
+ 		.id_number = 0x7,
+ 		.max_blk_erase_times = 1500,
+-		.access_high_freq = 75,
++		.access_high_freq = 40,
+ 	},
+ 	{
+ 		.name = "FxxL95B71KDBABH6",
+@@ -764,7 +764,7 @@ struct sunxi_nand_flash_device raw_micron[] = {
+ 		.operation_opt = NAND_MULTI_PROGRAM | NAND_RANDOM | NAND_READ_RETRY | NAND_FIND_ID_TAB_BY_NAME_CANCEL |
+ 			NAND_READ_UNIQUE_ID | MICRON_0x41_LSB_PAGE | NAND_ONFI_SYNC_RESET_OP,
+ 		.valid_blk_ratio = VALID_BLK_RATIO_DEFAULT,
+-		.access_freq = 75,
++		.access_freq = 40,
+ 		.ecc_mode = BCH_40,
+ 		.read_retry_type = 0x410c01,
+ 		.ddr_type = ONFI_DDR,
+@@ -778,7 +778,7 @@ struct sunxi_nand_flash_device raw_micron[] = {
+ 		.ddr_info_no = DDR_INFO_PARAS1_DRV_2,
+ 		.id_number = 0x7,
+ 		.max_blk_erase_times = 1500,
+-		.access_high_freq = 75,
++		.access_high_freq = 40,
+ 	},
+ 	{
+ 		.name = "MT29F256G08CJABA",
+-- 
+2.56.1
+
