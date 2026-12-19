@@ -26,7 +26,7 @@ pubblici.
   i binari chiusi di Allwinner (GPU, video, Wi-Fi) non si possono aggiornare.
 - Tutte le app di sistema e il secure boot (toc0/toc1/vbmeta) sono firmati con **le mie chiavi**, non con
   le chiavi pubbliche dell'SDK Allwinner che chiunque può usare
-- Launcher **Arc Launcher** 1.2.0 (dalla b25; 1.0.10 dalla b21 alla b24; fork GPL di LTvLauncher/FLauncher), ricompilato senza
+- Launcher **Arc Launcher** 1.3.0 (dalla u7b; 1.2.0 nella b25; 1.0.10 dalla b21 alla b24; fork GPL di LTvLauncher/FLauncher), ricompilato senza
   auto-aggiornamento e con sfondo scuro di default: 0% di CPU a riposo e il focus del telecomando non si perde se un
   mouse Bluetooth si collega durante l'avvio. Dalla b23 la home si apre con *All Apps* già visibile (niente barra
   Preferiti di default, che spingeva le app sotto il bordo dello schermo) e il riquadro del focus si vede sempre (con
@@ -34,7 +34,8 @@ pubblici.
   con l'animazione di evidenziazione delle schede spenta (se accesa ridisegna a 60 fps e tiene un core al ~95%).
   Arc per ora è solo in inglese.
 - App: **F-Droid**, **SmartTube**, **VLC**, **Material Files**, **Downloader** (AFTVnews) e
-  **Cromite 153** come WebView (al posto del vecchio WebView AOSP 91)
+  **Cromite 153** come WebView (al posto del vecchio WebView AOSP 91). Nella u7b anche **Aurora Store**, **Obtainium** e
+  **LocalSend**
 - Dalla b19: il selettore di file/cartelle di sistema (**DocumentsUI**), che serve alle app di backup come Alpha
   Backup e per aggiungere una scheda SD in Material Files; le app leggono la temperatura della CPU; la musica
   di avvio è 24 dB più bassa
@@ -60,7 +61,7 @@ pubblici.
   spegnersi; le b13–b15 lo aggiravano nel BL31, la b16 corregge la causa vera (vedi [Spegnimento](#spegnimento)).
 - L'RTC conserva l'ora e i flag di riavvio quando si riavvia (prima della b16 ogni reset li azzerava).
 
-Niente servizi Google (GApps). Le app si installano da F-Droid, Aurora Store (disponibile su F-Droid)
+Niente servizi Google (GApps). Le app si installano da F-Droid, Aurora Store (preinstallato nella u7b)
 o Downloader.
 
 ### Cosa è stato tolto
@@ -69,6 +70,11 @@ o Downloader.
   `runin.sh` (eseguiva come root comandi da un file su `/sdcard`), `preinstall` / `preloaddata`
   (installazione silenziosa di APK all'avvio), `appsdisable`, `fix_traceing` e `platform_app` con
   `mlstrustedsubject`
+- Dalla u7b: **`qw`**, un demone `su` rinominato dell'SDK Allwinner che gira come root. Mi era sfuggito: **tutte le immagini
+  prima della u7b lo contengono**. La policy SELinux lo rende raggiungibile solo dalle app di sistema e platform (letto dalla
+  policy, non provato), quindi le app normali dovrebbero essere bloccate, ma una falla in un'app di sistema potrebbe portare al
+  root. Segnalato nella [issue #5](../../issues/5). Ora `tools/check_backdoors.py` ferma la mia build se un componente noto di
+  questo tipo ricompare
 - 26 app: test di fabbrica e demo Allwinner (Test_AD, che cambia logo e animazione di avvio; DragonBox,
   DragonAgingTV, DragonAtt, AwlogSettings, TvdFileManager, VideoPlayer, Update) e app inutili su una TV
   (EasterEgg, Traceur, LiveTv, DeskClock, PhotoTable, WebScreensaver, Contacts, Calendar, Camera2, Music,
@@ -107,21 +113,25 @@ niente Bluetooth). Dalla b25 la stessa immagine `b25-final` copre anche loro: in
 tensione fissa per il banco PG (`allwinner,auto-power-mode` con il kernel `0006`) e c'è `device_type = "btlpm"`. Prima le
 tre modifiche per XR819 erano nella pre-release di prova `b24-xr819`. Non ancora confermato da un utente con XR819.
 
-**Immagine unica (pre-release di prova `t95-h616-u3`).** Cartella scheda `configs/t95-h616`, prodotto `apollo_t95h616`:
+**Immagine unica (release `t95-h616-u7b`; pre-release di prova da `t95-h616-u3` a `u6-cmd11`).** Cartella scheda `configs/t95-h616`, prodotto `apollo_t95h616`:
 una sola immagine per la H616-T95MAX-V4.0 e le schede AXP313A con eMMC, come fa il firmware stock iconBIT A32. Il device
 tree del kernel è quello dell'AXP313A (AXP1530); se U-Boot trova un AXP806 applica l'overlay `dtbo/p1.dts` al proprio device
 tree e, con la patch 16, anche a quello del kernel. U-Boot prende le tensioni del flash dal nodo `axp806_power_sply` /
 `axp1530_power_sply` del PMIC che trova. Android legge il risultato in `ro.boot.t95_pmic` e usa la sospensione leggera
-(s2idle) solo con AXP1530. Funziona sulla mia V4.0 e sulla H616-T95MAX-AXP313A-V2.0 di un utente. Su una
-H61X-T95MAX-AXP313A-V3.0 con XR819 non si flasha: si ferma al 7%, e dopo quel tentativo fallito il box accetta solo il
-firmware stock iconBIT, poi di nuovo la nostra immagine per la sua scheda. Per questo le release restano le immagini
-separate per scheda.
+(s2idle) solo con AXP1530. Funziona sulla mia V4.0 (u7b) e sulla H616-T95MAX-AXP313A-V2.0 di un utente (u3). Con la u3 una
+H61X-T95MAX-AXP313A-V3.0 con XR819 non si flashava: si fermava al 7%, e dopo quel tentativo fallito il box accettava solo il
+firmware stock iconBIT, poi di nuovo la nostra immagine per la sua scheda. La causa non è nota, quindi le immagini b25 separate
+per scheda restano disponibili per quel caso, ma contengono ancora `qw` (vedi [Cosa è stato tolto](#cosa-è-stato-tolto)).
+
+**Wi-Fi SV6256P** (iComm/SSV, ID SDIO `3030:3030`, presente su alcune schede AXP313A): driver e correzioni sono nella u7b, ma il
+funzionamento è **ancora da confermare**. Sulla scheda di un utente la `u6-cmd11` ha rilevato il chip, poi il Wi-Fi si spegneva da
+solo dopo un attimo; la u7b ha altre due modifiche, non ancora provate su quel chip.
 
 Guarda la scritta stampata sulla scheda: **H616-T95MAX-V4.0** (questo box, PMIC AXP806 o AXP305) = file `T95-AXP806-…`,
 **H616-T95MAX-AXP313A-V2.0** con eMMC = file `T95-AXP313-eMMC-…` (la versione NAND per ora non è supportata),
 **H61X-T95MAX-AXP313A-V3.0** (Wi-Fi XR819) = file `T95-AXP313-eMMC-a12-b25-xr819-final-…`,
 **H616-T95MAX-V4.0** con Wi-Fi XR819 al posto di UWE5622 = gli stessi file `T95-AXP806-…` (dalla b25).
-L'immagine unica di prova `T95-H616-…` (pre-release `t95-h616-u3`) è per tutte queste, NAND esclusa.
+L'immagine unica `T95-H616-…` (release `t95-h616-u7b`) è per tutte queste, NAND esclusa.
 Nella build le due schede si chiamano **T95-AXP806** e **T95-AXP313** (`-eMMC` / `-NAND`). Non flashare mai
 un'immagine fatta per una scheda sull'altra: il nome del file dice per quale scheda è (`T95-AXP806-…`,
 `T95-AXP313-eMMC-…`; b23 e build di prova: `update.T95-…`; fino alla b22: `t95axp806` / `t95axp313`).
@@ -134,7 +144,8 @@ un'immagine fatta per una scheda sull'altra: il nome del file dice per quale sch
 
 1. **Salva il firmware attuale**, se ce l'hai, oppure trova quello originale della tua revisione.
 2. Servono un cavo USB A-A (maschio-maschio) e PhoenixSuit (Windows) o OpenixSuit (Linux).
-3. Scarica dalle [Releases](../../releases) l'immagine della tua scheda: `T95-AXP806-a12-b25-final-user.img.xz`
+3. Scarica dalle [Releases](../../releases) l'immagine unica `T95-H616-a12-u7b-user.img.xz` (release `t95-h616-u7b`, tutte le
+   schede qui sopra con eMMC). Se non si flasha, le vecchie immagini per scheda sono: `T95-AXP806-a12-b25-final-user.img.xz`
    (H616-T95MAX-V4.0 con UWE5622 o XR819, release `b25-final`) o `T95-AXP313-eMMC-a12-b25-final-user.img.xz`
    (H616-T95MAX-AXP313A-V2.0 con eMMC, release `axp313-b25-final`) o `T95-AXP313-eMMC-a12-b25-xr819-final-user.img.xz`
    (H61X-T95MAX-AXP313A-V3.0, release `axp313-xr819-b25-final`), oppure il file `-magisk-`
@@ -186,7 +197,13 @@ sempre recuperare.
   installano sopra. Si aggiorna insieme al firmware.
 - Nella b21 VLC è passato dall'APK VideoLAN alla build F-Droid (firma diversa): se avevi aggiornato VLC sulla b20 o
   prima, l'aggiornamento in `/data` sparisce dopo il flash della b21.
-- È una build user: niente root e niente shell sulla UART. Dalla b19 c'è anche una variante **Magisk**
+- Aurora Store 4.8.6 (u7b) ha la firma del suo sviluppatore, non quella di F-Droid, quindi il repository principale di F-Droid
+  non lo aggiorna. Per aggiornarlo aggiungi `https://gitlab.com/AuroraOSS/AuroraStore` a Obtainium (file
+  `AuroraStore-<versione>.apk`, non `-hw` né `-preload`) oppure il repository IzzyOnDroid a F-Droid.
+- I video VP9 in 4K funzionano fino a 30 fps: il decoder Allwinner rifiuta il 4K a 60 fps. Se SmartTube resta in caricamento su
+  un video così, limita il formato video a 1080p 60 fps nelle sue impostazioni.
+- È una build user: niente accesso root per l'utente e niente shell sulla UART (le immagini prima della u7b contengono il demone
+  root `qw`, vedi [Cosa è stato tolto](#cosa-è-stato-tolto)). Dalla b19 c'è anche una variante **Magisk**
   (`-magisk`): la stessa build con il `boot.img` patchato da Magisk; per gestire il root installa l'app Magisk
   dalla sua pagina GitHub.
 
@@ -237,6 +254,10 @@ più la scheda di prova dell'immagine unica **t95-h616** / **apollo_t95h616**, c
 | `patches/23-u6-uboot-bootdelay1-ctrlc.patch` | u6: U-Boot aspetta 1 s (`bootdelay=1` in `device/softwinner/apollo/common/system/env.cfg`, l'env usato dal `pack` di Android) e si ferma solo con Ctrl+C (`AUTOBOOT_KEYED`; in U-Boot 2018.07 `AUTOBOOT_KEYED_CTRLC` non ferma l'autoboot, quindi `common/autoboot.c` riceve il controllo di upstream, più una protezione contro un overflow quando non ci sono stringhe di stop). Gli altri caratteri, per esempio i disturbi su una linea RX della UART scollegata, non fermano l'avvio |
 | `patches/24-u5-apps-obtainium-aurora-localsend.patch` | u5: `apps/Android.mk` e `t95_product.mk`: Obtainium 1.7.4, Aurora Store 4.8.4 e LocalSend 1.18.2 (build F-Droid, si aggiornano da F-Droid), SmartTube 32.80 stable (build GitHub: si aggiorna dall'interno dell'app), F-Droid 2.0.3, commenti per Arc 1.2.2-t95.1 |
 | `patches/25-u6-nand1-uboot-nand-l85c-40mhz.patch` | u6-nand1: driver NAND di U-Boot, SpecTek/Micron L85C (`FxxL85C71KSBAB`, `MT29F128G08CBEBB3W`, ID `2C 84 64 3C A9 04`) a 40 MHz invece di 75 MHz, come lo stock A29 e iconBIT A32 (stessa modifica del kernel `0011`). L'immagine di prova per NAND inoltre, solo durante la build, imposta `eraseflag = 0x11` (cancellazione completa della NAND al flash) e aggiunge una voce `TOC0_NAND0000000` (= `toc0.fex`) per OpenixSuit; le immagini eMMC restano con `eraseflag = 1` |
+| `patches/17c-arclauncher-1.3.0-t95.patch` | [Arc Launcher](https://github.com/meddouribadis/arclauncher) (tag 1.3.0), dalla u7b (1.3.0-t95.1): le modifiche della patch 17b sulla 1.3.0 (lo sfondo scuro ora è il default anche upstream). Build come per la patch 12 |
+| `patches/26-remove-qw-root-daemon.patch` | u7b: toglie `qw`, il demone `su` rinominato dell'SDK Allwinner che girava come root (`homlet.mk`), e tutte le sue regole SELinux. Lo usavano solo i test di fabbrica DragonBox/DragonAging |
+| `patches/27-u7-ssv-wifi-raw-audio.patch` | u7b: Wi-Fi SV6256P (`wifi.direct.interface` = `p2p0` come in un firmware stock con questo chip, `online_reset = 0`: niente reset automatico del chip; da confermare); policy audio senza i profili AC3/E-AC3/DTS non impacchettati in IEC61937 (finivano nel mixer PCM o su HDMI senza impacchettamento: in Kodi usa l'IEC packer). La parte SDIO (`ctl-spec-caps = <0x408>` su `sdc1`: timeout per il passaggio a 1,8 V) è nelle cartelle delle schede |
+| `patches/28-u7-apps.patch` | u7b: `apps/Android.mk`: Arc Launcher 1.3.0-t95.1, SmartTube 32.99, LocalSend 1.19.1, Aurora Store 4.8.6 (release GitLab; la 4.8.4 andava in crash scorrendo la pagina iniziale) |
 | `tools/bl31_t95_patch.py` | crea `bin/bl31_<scheda>.bin` (`bl31_t95-axp806.bin`, `bl31_t95-axp313.bin`; `pack` lo sceglie in base al nome della scheda) da `bl31.bin`: salta il "hardware check" che accetta solo H618 (0x1F4C). Con `--fakeoff` aggiunge anche il vecchio aggiramento dello spegnimento delle b13–b15 (PSCI SYSTEM_OFF, 0x1CF0..0x1D00), non più necessario dalla b16 |
 | `tools/t95_board_dts.py` | genera il `board.dts` t95-axp806 da quello p2 (il risultato è già in `configs/t95-axp806`) |
 | `tools/t95_sys_config.py` | genera il `sys_config.fex` t95-axp806 da quello p2 + il `sys_config.fex` del T95 originale |
@@ -244,6 +265,7 @@ più la scheda di prova dell'immagine unica **t95-h616** / **apollo_t95h616**, c
 | `tools/t95_bootsound.py` | regola il volume della musica di avvio in `bootanimation.zip` (b19: `-24` dB) |
 | `tools/t95_wallpaper.py` | crea lo sfondo di sistema di default (gradiente scuro, b20+) nell'overlay `t95-common` (serve Pillow) |
 | `tools/magisk-boot.sh` | variante root: patcha con Magisk il `boot.img` dei signed target files e rifirma vbmeta con la tua chiave AVB; poi `pack -v` |
+| `tools/check_backdoors.py` | controlla i signed target files dopo `pack4dist` ed esce con errore se trova una backdoor nota o un componente dei test di fabbrica, un servizio root fuori dall'elenco verificato, file setuid, chiavi di test o una build debuggable |
 | `tools/t95_axp313_board_dts.py`, `tools/t95_axp313_sys_config.py` | generano `board.dts` e `sys_config.fex` di `configs/t95-axp313` da p2 (+ il `sys_config.fex` stock di quella scheda) |
 | `tools/t95_axp313_xr819_dts.sh` | variante Wi-Fi XR819 di `configs/t95-axp313` (H61X-T95MAX-AXP313A-V3.0; fino alla b24 anche `configs/t95-axp806` per b24-xr819): banco PG a 3,3 V, `sdc1` senza UHS, `device_type = "btlpm"` (serve a `wireless_switch.ko`) |
 
@@ -262,7 +284,7 @@ cp    device/softwinner/apollo/apollo_p2.mk device/softwinner/apollo/apollo_t95.
 bash ../t95-h616-android12/patches/07-kernel-5.4.302/merge-ack-5.4.302.sh longan/kernel/linux-5.4 ~/k302   # kernel 5.4.302
 git -C ~/k302/linux-5.4 am $PWD/../t95-h616-android12/patches/07-kernel-5.4.302/{000[4-9],001[01]}-*.patch   # dalla b25: 0004-0006, dalla u4: 0007-0008, dalla u4-iec3: 0009, dalla u5: 0010, dalla u6-nand1: 0011
 rsync -a --delete --exclude=.git ~/k302/linux-5.4/ longan/kernel/linux-5.4/
-for p in 03a 03b 04 05 08 09 10 11 13 14 15 16 16a 17 18 19 20 21 22 23 24; do git apply -p1 ../t95-h616-android12/patches/$p-*.patch; done   # 14: solo git apply (rinomine)
+for p in 03a 03b 04 05 08 09 10 11 13 14 15 16 16a 17 18 19 20 21 22 23 24 26 27 28; do git apply -p1 ../t95-h616-android12/patches/$p-*.patch; done   # 14: solo git apply (rinomine)
 B=device/softwinner/apollo/common/media/bootanimation/bootanimation.zip
 python3 ../t95-h616-android12/tools/t95_bootsound.py $B $B.new -24 && mv $B.new $B   # musica di avvio -24 dB
 python3 ../t95-h616-android12/tools/t95_wallpaper.py device/softwinner/apollo/t95-common/overlay/frameworks/base/core/res/res
@@ -272,9 +294,9 @@ python3 ../t95-h616-android12/tools/bl31_t95_patch.py longan/device/config/chips
 
 Gli APK delle app vanno in `device/softwinner/apollo/t95-common/apps/<Nome>/`. Estrai le librerie native
 di ogni APK in `apps/<Nome>/lib/arm64/`; vedi `apps/Android.mk`, che riporta anche lo SHA-256 di ogni APK:
-ArcLauncher (compilato con la patch 17b dalla u5; fino alla u4 la patch 17a per la 1.2.0; fino alla b24 la patch 12 per la 1.0.10; fino alla b19 FLauncher con la patch 06),
-MaterialFiles 1.7.5 (F-Droid), CromiteWebView 153.0.8010.37 (arm64 SystemWebView), SmartTube 32.80 stable (build GitHub), VLC 3.7.2 arm64
-(build F-Droid), Downloader 2.0.4 (+ `split_config.*`), F-Droid 2.0.3, Obtainium 1.7.4 arm64, AuroraStore 4.8.4, LocalSend 1.18.2 arm64 (build F-Droid).
+ArcLauncher (compilato con la patch 17c dalla u7b; patch 17b per la 1.2.2 nelle u5/u6; fino alla u4 la patch 17a per la 1.2.0; fino alla b24 la patch 12 per la 1.0.10; fino alla b19 FLauncher con la patch 06),
+MaterialFiles 1.7.5 (F-Droid), CromiteWebView 153.0.8010.37 (arm64 SystemWebView), SmartTube 32.99 stable (build GitHub), VLC 3.7.2 arm64
+(build F-Droid), Downloader 2.0.4 (+ `split_config.*`), F-Droid 2.0.3, Obtainium 1.7.4 arm64, LocalSend 1.19.1 arm64 (build F-Droid), AuroraStore 4.8.6 (release GitLab).
 
 Chiavi: metti le tue `toc_keys` in `vendor/security/toc_keys` (secure boot, vbmeta) e genera le tue chiavi
 delle app:
@@ -306,7 +328,7 @@ Per H61X-T95MAX-AXP313A-V3.0 (XR819) esegui `tools/t95_axp313_xr819_dts.sh` su `
 (tieni una copia dei due `board.dts` e rimettili dopo).
 Dalla b25 la build t95-axp806 copre anche la H616-T95MAX-V4.0 con XR819 (niente script).
 
-Immagine unica di prova: kernel con 0001-0006 (dalla u4: 0001-0008, dalla u4-iec3: 0001-0009, dalla u5: 0001-0010), i firmware Wi-Fi/BT della scheda AXP313A come sopra, `bin/bl31_t95-h616.bin`
+Immagine unica: kernel con 0001-0006 (dalla u4: 0001-0008, dalla u4-iec3: 0001-0009, dalla u5: 0001-0010, dalla u6-nand1: 0001-0011), i firmware Wi-Fi/BT della scheda AXP313A come sopra, `bin/bl31_t95-h616.bin`
 (stesso strumento), poi compila con `-b t95-h616` e `lunch apollo_t95h616-user`. Immagine: `longan/out/h618_android12_t95-h616_uart0_secure_v0.img`.
 Controllo nel log UART all'avvio: `sunxi overlay merged ok` e `kernel fdt: sunxi overlay merged ok` sulle schede con AXP806,
 `not need merged sunxi overlay` sulle schede con AXP313A.
@@ -425,7 +447,7 @@ confermato che la build si avvia.
   (soprattutto Apache-2.0; il kernel e i file in `patches/07-kernel-5.4.302/resolved/` sono
   GPL-2.0).
 - `patches/06-flauncher-v2025.07.001-t95.patch` è una modifica a FLauncher, `patches/12-arclauncher-1.0.10-t95.patch`,
-  `patches/17a-arclauncher-1.2.0-t95.patch` e `patches/17b-arclauncher-1.2.2-t95.patch` sono modifiche ad Arc Launcher, tutte GPL-3.0.
+  `patches/17a-arclauncher-1.2.0-t95.patch`, `patches/17b-arclauncher-1.2.2-t95.patch` e `patches/17c-arclauncher-1.3.0-t95.patch` sono modifiche ad Arc Launcher, tutte GPL-3.0.
 - Gli strumenti in `tools/` e la documentazione sono sotto Apache-2.0 (vedi [LICENSE](LICENSE)).
 - Le app preinstallate nell'immagine non sono modificate (tranne FLauncher / Arc Launcher) e mantengono licenze e firme
   dei loro autori.

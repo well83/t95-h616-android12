@@ -1,0 +1,52 @@
+diff -ruN a/device/softwinner/apollo/t95-common/apps/Android.mk b/device/softwinner/apollo/t95-common/apps/Android.mk
+--- a/device/softwinner/apollo/t95-common/apps/Android.mk	2026-12-19 23:38:35.099190822 +0100
++++ b/device/softwinner/apollo/t95-common/apps/Android.mk	2026-12-19 23:38:35.099771019 +0100
+@@ -23,7 +23,7 @@
+ LOCAL_OVERRIDES_PACKAGES := TvLauncher Launcher3 Launcher3QuickStep
+ include $(BUILD_PREBUILT)
+ 
+-# Arc Launcher 1.2.2 (fork di LTvLauncher/FLauncher, GPL-3.0) RICOMPILATO (_work/arclauncher ramo t95-1.2.2, _work/arc-build/build.sh,
++# Arc Launcher 1.3.0 (fork di LTvLauncher/FLauncher, GPL-3.0) RICOMPILATO (_work/arclauncher ramo t95-1.3.0, _work/arc-build/build.sh,
+ # Flutter 3.41.9): variante "play" = niente auto-aggiornamento (REQUEST_INSTALL_PACKAGES assente). Modifiche al sorgente:
+ # sfondo di default scuro (viciousStance); dalla b23 (1.0.10-t95.4) niente Preferiti di default (la home parte con "All Apps"
+ # visibile) e evidenziazione del focus sempre attiva (alwaysTraditional: con il mouse Logitech M590 collegato spariva).
+@@ -31,6 +31,7 @@
+ # 1.2.0-t95.1 (29/10): base upstream 1.2.0 + le stesse modifiche + screensaver settingsActivity com.omeda.arc/.MainActivity.
+ # 1.2.2-t95.1 (28/11, versionCode 6130, sha 8b1bce02): base upstream 1.2.2 + le stesse 4 modifiche (patch 17b). Sfondo da file
+ # con il selettore di sistema (DocumentsUI): upstream ha tolto READ_MEDIA_*/READ_EXTERNAL_STORAGE dalla variante play.
++# 1.3.0-t95.1 (19/12, versionCode 6140, sha 38670b27): base upstream 1.3.0 + le stesse modifiche (patch 17c; lo sfondo scuro ora e' il default upstream).
+ include $(CLEAR_VARS)
+ LOCAL_MODULE := ArcLauncher
+ LOCAL_MODULE_CLASS := APPS
+@@ -79,7 +80,7 @@
+ LOCAL_REQUIRED_MODULES := libwebviewchromium_loader libwebviewchromium_plat_support
+ include $(BUILD_PREBUILT)
+ 
+-# SmartTube 32.80 stable arm64 (org.smarttube.stable, firma "Yurii L" 109735aa...), sha256 c1e1dfdf...7ad4 (28/11; lib arm64 = 32.68)
++# SmartTube 32.99 stable arm64 (org.smarttube.stable, firma "Yurii L" 109735aa...), sha256 d67be741...67ba (19/12; lib arm64 = 32.68)
+ include $(CLEAR_VARS)
+ LOCAL_MODULE := SmartTube
+ LOCAL_MODULE_CLASS := APPS
+@@ -170,8 +171,9 @@
+ LOCAL_ENFORCE_USES_LIBRARIES := false
+ include $(BUILD_PREBUILT)
+ 
+-# Aurora Store 4.8.4 (com.aurora.store, build F-Droid 76, firma Aurora 5c83c767...f532), sha256 fd9c75d9
+-# (= index-v2 F-Droid, 28/11): si aggiorna da F-Droid; per app Play (Downloader, Google WebView). Libreria non compressa.
++# Aurora Store 4.8.6 (com.aurora.store 78, release GitLab AuroraOSS, firma dello sviluppatore 4c626157...280f), sha256 2d8af441
++# (19/12, scelta utente: non la build F-Droid 5c83c767; 4.8.4 crashava per chiavi doppie). Aggiornamento: Obtainium (gitlab.com/AuroraOSS/AuroraStore)
++# o repo IzzyOnDroid (stessa firma); l'auto-aggiornamento interno c'e' ma il feed auroraoss.com e' fermo alla 4.8.3 (maggio 2026). Per app Play (Downloader, Google WebView).
+ include $(CLEAR_VARS)
+ LOCAL_MODULE := AuroraStore
+ LOCAL_MODULE_CLASS := APPS
+@@ -184,8 +186,8 @@
+ LOCAL_ENFORCE_USES_LIBRARIES := false
+ include $(BUILD_PREBUILT)
+ 
+-# LocalSend 1.18.2 arm64 (org.localsend.localsend_app, build F-Droid 643, firma 3220c353...e1d6), sha256 82ec3568
+-# (= index-v2 F-Droid, 28/11): invio file telefono/PC -> TV in rete locale (al posto di "Send Files to TV", chiusa e
++# LocalSend 1.19.1 arm64 (org.localsend.localsend_app, build F-Droid 663, firma 3220c353...e1d6), sha256 9e392521
++# (= index-v2 F-Droid, 19/12): invio file telefono/PC -> TV in rete locale (al posto di "Send Files to TV", chiusa e
+ # con pubblicita'); si aggiorna da F-Droid. Librerie non compresse (extractNativeLibs=false).
+ include $(CLEAR_VARS)
+ LOCAL_MODULE := LocalSend

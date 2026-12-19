@@ -1,0 +1,112 @@
+diff -urN a/vendor/aw/homlet/homlet.mk b/vendor/aw/homlet/homlet.mk
+--- a/vendor/aw/homlet/homlet.mk	2023-06-30 03:36:58.000000000 +0200
++++ b/vendor/aw/homlet/homlet.mk	2026-12-19 21:16:17.572913473 +0100
+@@ -43,8 +43,7 @@
+     libgifplayer_jni
+ 
+ # utils, add multi_ir to recovery
+-PRODUCT_PACKAGES += \
+-   qw \
++# T95: qw removed (Allwinner su daemon running as root, used only by the DragonBox/DragonAging factory tests)
+ 
+ PRODUCT_PACKAGES += \
+    appsdisable
+diff -urN a/vendor/aw/homlet/sepolicy/device.te b/vendor/aw/homlet/sepolicy/device.te
+--- a/vendor/aw/homlet/sepolicy/device.te	2023-06-16 04:59:10.000000000 +0200
++++ b/vendor/aw/homlet/sepolicy/device.te	2026-12-19 21:16:17.573076265 +0100
+@@ -2,6 +2,5 @@
+ ##type disp_device, dev_type;
+ ##type sunxi_soc_info_device, dev_type;
+ ##type deinterlace_device, dev_type;
+-type qw_daemon_device,coredomain_socket,dev_type;
+ ##type googlevp9_device, dev_type;
+ ##type bt_device, dev_type;
+diff -urN a/vendor/aw/homlet/sepolicy/file_contexts b/vendor/aw/homlet/sepolicy/file_contexts
+--- a/vendor/aw/homlet/sepolicy/file_contexts	2023-06-16 04:59:10.000000000 +0200
++++ b/vendor/aw/homlet/sepolicy/file_contexts	2026-12-19 21:16:17.573307185 +0100
+@@ -12,8 +12,6 @@
+ /sys/class/gpio_sw/normal_led/light    u:object_r:sysfs_gpio:s0
+ /sys/class/gpio_sw/standby_led/light    u:object_r:sysfs_gpio:s0
+ 
+-#qw
+-/system/bin/qw             u:object_r:qw_exec:s0
+ 
+ #pppoe
+ /system/bin/pppoe.*            u:object_r:pppoe_exec:s0
+diff -urN a/vendor/aw/homlet/sepolicy/platform_app.te b/vendor/aw/homlet/sepolicy/platform_app.te
+--- a/vendor/aw/homlet/sepolicy/platform_app.te	2026-10-03 14:26:30.224589767 +0200
++++ b/vendor/aw/homlet/sepolicy/platform_app.te	2026-12-19 21:16:17.573234740 +0100
+@@ -1,13 +1,6 @@
+ # T95: убраны "typeattribute platform_app mlstrustedsubject" (обходил изоляцию MLS между приложениями и при
+ # SELinux enforcing блокировал доступ platform-приложений к своим данным) и "self:process ptrace"
+ # add permissions for fs of external_storage: fuseblk(exfat,ntfs)
+-# qw permission for the memtester of DragonAging.
+-allow platform_app qw_socket:unix_stream_socket { connectto };
+-allow platform_app qw:unix_stream_socket { connectto };
+-allow platform_app qw_exec:file rx_file_perms;
+-allow platform_app qw_socket:fifo_file rw_file_perms;
+-allow platform_app qw_daemon_device:dir search;
+-allow platform_app qw_socket:sock_file rw_file_perms;
+ ##samba
+ #allow platform_app cifs:filesystem getattr;
+ #allow platform_app cifs:file create_file_perms;
+diff -urN a/vendor/aw/homlet/sepolicy/qw.te b/vendor/aw/homlet/sepolicy/qw.te
+--- a/vendor/aw/homlet/sepolicy/qw.te	2023-06-16 04:59:10.000000000 +0200
++++ b/vendor/aw/homlet/sepolicy/qw.te	1970-01-01 01:00:00.000000000 +0100
+@@ -1,33 +0,0 @@
+-# qw: root program
+-type qw, domain, coredomain, mlstrustedsubject;
+-type qw_exec, exec_type, file_type, system_file_type;
+-type qw_socket,file_type,coredomain_socket,mlstrustedobject;
+-
+-init_daemon_domain(qw);
+-file_type_auto_trans(qw, device, qw_daemon_device);
+-file_type_auto_trans(qw,qw_daemon_device,qw_socket);
+-
+-allow qw qw_daemon_device:dir create_dir_perms;
+-allow qw qw_socket:sock_file create_file_perms;
+-#allow qw qw:capability { chown fowner setuid setgid ipc_lock dac_override};
+-allow qw qw:capability { chown fowner setuid setgid ipc_lock};
+-allow qw qw_socket:fifo_file create_file_perms;
+-allow qw device:dir create_dir_perms;
+-allow qw shell_exec:file rx_file_perms;
+-allow qw system_file:file rx_file_perms;
+-allow qw logcat_exec:file rx_file_perms;
+-allow qw logdr_socket:sock_file write;
+-allow qw logd:unix_stream_socket connectto;
+-allow qw storage_file:dir search;
+-allow qw self:capability sys_nice;
+-allow qw storage_file:lnk_file read;
+-allow qw mnt_user_file:dir search;
+-allow qw mnt_user_file:lnk_file read;
+-allow qw fuse:dir rw_dir_perms;
+-allow qw fuse:file create_file_perms;
+-allow qw sdcardfs:dir rw_dir_perms;
+-allow qw sdcardfs:file create_file_perms;
+-allow qw wifi_data_file:dir search;
+-allow qw media_rw_data_file:dir rw_dir_perms;
+-allow qw media_rw_data_file:file create_file_perms;
+-allow qw toolbox_exec:file rx_file_perms;
+diff -urN a/vendor/aw/homlet/sepolicy/system_app.te b/vendor/aw/homlet/sepolicy/system_app.te
+--- a/vendor/aw/homlet/sepolicy/system_app.te	2023-06-16 04:59:10.000000000 +0200
++++ b/vendor/aw/homlet/sepolicy/system_app.te	2026-12-19 21:16:17.573167537 +0100
+@@ -7,19 +7,7 @@
+ #allow system_app sysfs:file r_file_perms;
+ #
+ #allow Dragonbox to save log on the /sdcard
+-allow system_app qw_exec:file rx_file_perms;
+-allow system_app qw_daemon_device:dir search;
+-allow system_app qw_socket:sock_file rw_file_perms;
+-allow system_app qw:unix_stream_socket { connectto };
+-allow system_app qw_socket:fifo_file rw_file_perms;
+ allow system_app block_device:dir r_dir_perms;
+-# qw permission for the memtester of DragonAging.
+-allow system_app qw_socket:unix_stream_socket { connectto };
+-allow system_app qw:unix_stream_socket { connectto };
+-allow system_app qw_exec:file rx_file_perms;
+-allow system_app qw_socket:fifo_file rw_file_perms;
+-allow system_app qw_daemon_device:dir search;
+-allow system_app qw_socket:sock_file rw_file_perms;
+ 
+ allow system_app system_prop:property_service set;
+ allow system_app sysfs_switch:dir r_dir_perms;

@@ -182,7 +182,7 @@
 	cap-sdio-irq;
 	keep-power-in-suspend;
 	ignore-pm-notify;
-	ctl-spec-caps = <0x8>;
+	ctl-spec-caps = <0x408>;	/* 0x400: тайм-аут CMD11: SV6256, включённый при загрузке, блокировал mmc_rescan */
 	/*vmmc-supply = <&reg_dldo1>;*/
 	vqmmc-supply = <&reg_aldo1>;
 	status = "okay";

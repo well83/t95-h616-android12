@@ -1,0 +1,51 @@
+diff -ruN a/device/softwinner/apollo/common/media/audio/audio_policy_configuration.xml b/device/softwinner/apollo/common/media/audio/audio_policy_configuration.xml
+--- a/device/softwinner/apollo/common/media/audio/audio_policy_configuration.xml	2026-12-19 23:38:12.405123559 +0100
++++ b/device/softwinner/apollo/common/media/audio/audio_policy_configuration.xml	2026-12-19 23:38:12.406353991 +0100
+@@ -40,18 +40,11 @@
+                     <profile name="" format="AUDIO_FORMAT_PCM_32_BIT"
+                              samplingRates="32000 44100 48000 96000 192000"
+                              channelMasks="AUDIO_CHANNEL_OUT_STEREO AUDIO_CHANNEL_OUT_5POINT1 AUDIO_CHANNEL_OUT_7POINT1"/>
+-                    <profile name="" format="AUDIO_FORMAT_AC3"
+-                             samplingRates="32000 44100 48000 96000 192000"
+-                             channelMasks="AUDIO_CHANNEL_OUT_STEREO AUDIO_CHANNEL_OUT_5POINT1 AUDIO_CHANNEL_OUT_7POINT1"/>
+-                    <profile name="" format="AUDIO_FORMAT_E_AC3"
+-                             samplingRates="32000 44100 48000 96000 192000"
+-                             channelMasks="AUDIO_CHANNEL_OUT_STEREO AUDIO_CHANNEL_OUT_5POINT1 AUDIO_CHANNEL_OUT_7POINT1"/>
+-                    <profile name="" format="AUDIO_FORMAT_DTS"
+-                             samplingRates="32000 44100 48000 96000 192000"
+-                             channelMasks="AUDIO_CHANNEL_OUT_STEREO AUDIO_CHANNEL_OUT_5POINT1 AUDIO_CHANNEL_OUT_7POINT1"/>
+-                    <profile name="" format="AUDIO_FORMAT_DTS_HD"
+-                             samplingRates="32000 44100 48000 96000 192000"
+-                             channelMasks="AUDIO_CHANNEL_OUT_STEREO AUDIO_CHANNEL_OUT_5POINT1 AUDIO_CHANNEL_OUT_7POINT1"/>
++                    <!-- T95: профили AC3/E_AC3/DTS/DTS_HD (без упаковки IEC61937) убраны. В Allwinner audio_is_linear_pcm() считает их
++                         линейным PCM (уже упакованным в IEC61937), поэтому неупакованный поток (Kodi «RAW»,
++                         ExoPlayer) уходил в микшер (-12) или в HDMI без упаковки. Без этих профилей
++                         isDirectPlaybackSupported() = false: Kodi предлагает только «AudioTrack (IEC)»,
++                         ExoPlayer декодирует в PCM. -->
+                     <!-- T95: поток, уже упакованный приложением (например Kodi «IEC packer»): AC3/DTS 2 кан. 48 кГц,
+                          E-AC3 2 кан. 192 кГц, DTS-HD/TrueHD 8 кан. 192 кГц -->
+                     <profile name="" format="AUDIO_FORMAT_IEC61937"
+diff -ruN a/hardware/aw/wireless/wlan/config/init.wlan.common.rc b/hardware/aw/wireless/wlan/config/init.wlan.common.rc
+--- a/hardware/aw/wireless/wlan/config/init.wlan.common.rc	2026-12-19 23:38:12.399404593 +0100
++++ b/hardware/aw/wireless/wlan/config/init.wlan.common.rc	2026-12-19 23:38:12.400904829 +0100
+@@ -30,6 +30,9 @@
+ on property:persist.log.tag.wlan_vendor=realtek
+     setprop wifi.direct.interface p2p0
+ 
++on property:persist.log.tag.wlan_vendor=ssv
++    setprop wifi.direct.interface p2p0
++
+ on property:persist.log.tag.wlan_vendor=xradio
+     setprop wifi.direct.interface p2p-dev-wlan0
+ 
+diff -ruN a/hardware/ssv/wlan/firmware/ssv6x5x/ssv6x5x-wifi.cfg b/hardware/ssv/wlan/firmware/ssv6x5x/ssv6x5x-wifi.cfg
+--- a/hardware/ssv/wlan/firmware/ssv6x5x/ssv6x5x-wifi.cfg	2026-12-19 23:38:12.402255475 +0100
++++ b/hardware/ssv/wlan/firmware/ssv6x5x/ssv6x5x-wifi.cfg	2026-12-19 23:38:12.403595566 +0100
+@@ -95,6 +95,6 @@
+ ##################################################
+ rx_threshold = 128
+ 
+-online_reset = 0x00f
++online_reset = 0
+ 
+ domain = 0xff
