@@ -105,25 +105,25 @@ no Bluetooth). Since b25 the same `b25-final` image covers them: no fixed voltag
 with kernel `0006`) and `device_type = "btlpm"` are now in `configs/t95-axp806`. Before, the test pre-release
 `b24-xr819` had the three XR819 changes. Not yet confirmed by a user with XR819.
 
-**Single image (release `t95-h616-u7b`; test pre-releases from `t95-h616-u3` to `u6-cmd11`).** Board folder `configs/t95-h616`, product `apollo_t95h616`: one image for
+**Single image (release `t95-h616-u8c`; test pre-releases from `t95-h616-u3` to `u6-cmd11`).** Board folder `configs/t95-h616`, product `apollo_t95h616`: one image for
 the H616-T95MAX-V4.0 and the AXP313A boards with eMMC, as the stock iconBIT A32 firmware does. The kernel device tree is
 the AXP313A (AXP1530) one; when U-Boot finds an AXP806 it applies the overlay `dtbo/p1.dts` to its own device tree and,
 with patch 16, also to the kernel one. U-Boot takes the flashing voltages from the `axp806_power_sply` /
 `axp1530_power_sply` node of the PMIC it finds. Android reads the result in `ro.boot.t95_pmic` and uses light sleep
-(s2idle) only on AXP1530. Works on my V4.0 (u7b) and on a user's H616-T95MAX-AXP313A-V2.0 (u3). With u3, on one H61X-T95MAX-AXP313A-V3.0 with XR819
+(s2idle) only on AXP1530. Works on my V4.0 (u7b), on my T95MAX-AXP313A-V3.0 with LG642 (u8c) and on a user's H616-T95MAX-AXP313A-V2.0 (u3). With u3, on one H61X-T95MAX-AXP313A-V3.0 with XR819
 it did not flash: it stopped at 7%, and after that failed attempt the box accepted only the stock iconBIT firmware, then our
 per-board image again. The cause is not known, so the b25 per-board images stay available for that case, but they still
 contain `qw` (see [Removed](#removed)).
 
-**Wi-Fi SV6256P** (iComm/SSV, SDIO ID `3030:3030`, found on some AXP313A boards): driver and fixes are in u7b, but it is
+**Wi-Fi SV6256P** (iComm/SSV, SDIO ID `3030:3030`, found on some AXP313A boards): driver and fixes are in u8c, but it is
 **still to be confirmed**. On a user's board `u6-cmd11` detected the chip, then Wi-Fi switched itself off after a moment; u7b
-has two more changes, not tested on that chip yet.
+and u8c have two more changes each, not tested on that chip yet.
 
 Look at the name printed on the board: **H616-T95MAX-V4.0** (this box, PMIC AXP806 or AXP305) = files `T95-AXP806-…`,
 **H616-T95MAX-AXP313A-V2.0** with eMMC = files `T95-AXP313-eMMC-…` (the NAND version is not supported yet),
 **H61X-T95MAX-AXP313A-V3.0** (Wi-Fi XR819) = files `T95-AXP313-eMMC-a12-b25-xr819-final-…`,
 **H616-T95MAX-V4.0** with Wi-Fi XR819 instead of UWE5622 = the same files `T95-AXP806-…` (since b25).
-The single image `T95-H616-…` (release `t95-h616-u7b`) is for all of them except NAND.
+The single image `T95-H616-…` (release `t95-h616-u8c`) is for all of them except NAND.
 Internally the two boards are called **T95-AXP806** and **T95-AXP313** (`-eMMC` / `-NAND`). Never flash an image made
 for one board on the other: the file names say which board they are for (`T95-AXP806-…`, `T95-AXP313-eMMC-…`;
 b23 and test builds: `update.T95-…`; up to b22: `t95axp806` / `t95axp313`).
@@ -136,7 +136,7 @@ b23 and test builds: `update.T95-…`; up to b22: `t95axp806` / `t95axp313`).
 
 1. **Back up your current firmware** if you have it, or find the stock firmware for your revision.
 2. You need a USB A-A (male-male) cable and PhoenixSuit (Windows) or OpenixSuit (Linux).
-3. Download from [Releases](../../releases) the single image `T95-H616-a12-u7b-user.img.xz` (release `t95-h616-u7b`, all the
+3. Download from [Releases](../../releases) the single image `T95-H616-a12-u8c-user.img.xz` (release `t95-h616-u8c`, all the
    boards above with eMMC). If it does not flash, the older per-board images are: `T95-AXP806-a12-b25-final-user.img.xz`
    (H616-T95MAX-V4.0 with UWE5622 or XR819, release `b25-final`) or `T95-AXP313-eMMC-a12-b25-final-user.img.xz`
    (H616-T95MAX-AXP313A-V2.0 with eMMC, release `axp313-b25-final`) or `T95-AXP313-eMMC-a12-b25-xr819-final-user.img.xz`

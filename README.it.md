@@ -113,25 +113,25 @@ niente Bluetooth). Dalla b25 la stessa immagine `b25-final` copre anche loro: in
 tensione fissa per il banco PG (`allwinner,auto-power-mode` con il kernel `0006`) e c'è `device_type = "btlpm"`. Prima le
 tre modifiche per XR819 erano nella pre-release di prova `b24-xr819`. Non ancora confermato da un utente con XR819.
 
-**Immagine unica (release `t95-h616-u7b`; pre-release di prova da `t95-h616-u3` a `u6-cmd11`).** Cartella scheda `configs/t95-h616`, prodotto `apollo_t95h616`:
+**Immagine unica (release `t95-h616-u8c`; pre-release di prova da `t95-h616-u3` a `u6-cmd11`).** Cartella scheda `configs/t95-h616`, prodotto `apollo_t95h616`:
 una sola immagine per la H616-T95MAX-V4.0 e le schede AXP313A con eMMC, come fa il firmware stock iconBIT A32. Il device
 tree del kernel è quello dell'AXP313A (AXP1530); se U-Boot trova un AXP806 applica l'overlay `dtbo/p1.dts` al proprio device
 tree e, con la patch 16, anche a quello del kernel. U-Boot prende le tensioni del flash dal nodo `axp806_power_sply` /
 `axp1530_power_sply` del PMIC che trova. Android legge il risultato in `ro.boot.t95_pmic` e usa la sospensione leggera
-(s2idle) solo con AXP1530. Funziona sulla mia V4.0 (u7b) e sulla H616-T95MAX-AXP313A-V2.0 di un utente (u3). Con la u3 una
+(s2idle) solo con AXP1530. Funziona sulla mia V4.0 (u7b), sulla mia T95MAX-AXP313A-V3.0 con LG642 (u8c) e sulla H616-T95MAX-AXP313A-V2.0 di un utente (u3). Con la u3 una
 H61X-T95MAX-AXP313A-V3.0 con XR819 non si flashava: si fermava al 7%, e dopo quel tentativo fallito il box accettava solo il
 firmware stock iconBIT, poi di nuovo la nostra immagine per la sua scheda. La causa non è nota, quindi le immagini b25 separate
 per scheda restano disponibili per quel caso, ma contengono ancora `qw` (vedi [Cosa è stato tolto](#cosa-è-stato-tolto)).
 
-**Wi-Fi SV6256P** (iComm/SSV, ID SDIO `3030:3030`, presente su alcune schede AXP313A): driver e correzioni sono nella u7b, ma il
+**Wi-Fi SV6256P** (iComm/SSV, ID SDIO `3030:3030`, presente su alcune schede AXP313A): driver e correzioni sono nella u8c, ma il
 funzionamento è **ancora da confermare**. Sulla scheda di un utente la `u6-cmd11` ha rilevato il chip, poi il Wi-Fi si spegneva da
-solo dopo un attimo; la u7b ha altre due modifiche, non ancora provate su quel chip.
+solo dopo un attimo; la u7b e la u8c hanno altre due modifiche ciascuna, non ancora provate su quel chip.
 
 Guarda la scritta stampata sulla scheda: **H616-T95MAX-V4.0** (questo box, PMIC AXP806 o AXP305) = file `T95-AXP806-…`,
 **H616-T95MAX-AXP313A-V2.0** con eMMC = file `T95-AXP313-eMMC-…` (la versione NAND per ora non è supportata),
 **H61X-T95MAX-AXP313A-V3.0** (Wi-Fi XR819) = file `T95-AXP313-eMMC-a12-b25-xr819-final-…`,
 **H616-T95MAX-V4.0** con Wi-Fi XR819 al posto di UWE5622 = gli stessi file `T95-AXP806-…` (dalla b25).
-L'immagine unica `T95-H616-…` (release `t95-h616-u7b`) è per tutte queste, NAND esclusa.
+L'immagine unica `T95-H616-…` (release `t95-h616-u8c`) è per tutte queste, NAND esclusa.
 Nella build le due schede si chiamano **T95-AXP806** e **T95-AXP313** (`-eMMC` / `-NAND`). Non flashare mai
 un'immagine fatta per una scheda sull'altra: il nome del file dice per quale scheda è (`T95-AXP806-…`,
 `T95-AXP313-eMMC-…`; b23 e build di prova: `update.T95-…`; fino alla b22: `t95axp806` / `t95axp313`).
@@ -144,7 +144,7 @@ un'immagine fatta per una scheda sull'altra: il nome del file dice per quale sch
 
 1. **Salva il firmware attuale**, se ce l'hai, oppure trova quello originale della tua revisione.
 2. Servono un cavo USB A-A (maschio-maschio) e PhoenixSuit (Windows) o OpenixSuit (Linux).
-3. Scarica dalle [Releases](../../releases) l'immagine unica `T95-H616-a12-u7b-user.img.xz` (release `t95-h616-u7b`, tutte le
+3. Scarica dalle [Releases](../../releases) l'immagine unica `T95-H616-a12-u8c-user.img.xz` (release `t95-h616-u8c`, tutte le
    schede qui sopra con eMMC). Se non si flasha, le vecchie immagini per scheda sono: `T95-AXP806-a12-b25-final-user.img.xz`
    (H616-T95MAX-V4.0 con UWE5622 o XR819, release `b25-final`) o `T95-AXP313-eMMC-a12-b25-final-user.img.xz`
    (H616-T95MAX-AXP313A-V2.0 con eMMC, release `axp313-b25-final`) o `T95-AXP313-eMMC-a12-b25-xr819-final-user.img.xz`
