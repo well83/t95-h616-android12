@@ -1,0 +1,36 @@
+diff -urN a/frameworks/base/packages/SettingsLib/src/com/android/settingslib/suggestions/SuggestionControllerMixinCompat.java b/frameworks/base/packages/SettingsLib/src/com/android/settingslib/suggestions/SuggestionControllerMixinCompat.java
+--- a/frameworks/base/packages/SettingsLib/src/com/android/settingslib/suggestions/SuggestionControllerMixinCompat.java
++++ b/frameworks/base/packages/SettingsLib/src/com/android/settingslib/suggestions/SuggestionControllerMixinCompat.java
+@@ -89,9 +89,22 @@
+         mSuggestionController.stop();
+     }
+ 
++    /**
++     * T95: the service can connect after the host fragment was detached (leaving Settings
++     * quickly), and Fragment.getLoaderManager() then throws IllegalStateException.
++     */
++    private LoaderManager getHostLoaderManager() {
++        try {
++            return mHost.getLoaderManager();
++        } catch (IllegalStateException e) {
++            Log.w(TAG, "Host detached, ignoring suggestion service callback");
++            return null;
++        }
++    }
++
+     @Override
+     public void onServiceConnected() {
+-        final LoaderManager loaderManager = mHost.getLoaderManager();
++        final LoaderManager loaderManager = getHostLoaderManager();
+         if (loaderManager != null) {
+             loaderManager.restartLoader(SuggestionLoader.LOADER_ID_SUGGESTIONS,
+                     null /* args */, this /* callback */);
+@@ -103,7 +116,7 @@
+         if (DEBUG) {
+             Log.d(TAG, "SuggestionService disconnected");
+         }
+-        final LoaderManager loaderManager = mHost.getLoaderManager();
++        final LoaderManager loaderManager = getHostLoaderManager();
+         if (loaderManager != null) {
+             loaderManager.destroyLoader(SuggestionLoader.LOADER_ID_SUGGESTIONS);
+         }

@@ -1,0 +1,17 @@
+diff -urN a/frameworks/base/services/core/java/com/android/server/audio/AudioService.java b/frameworks/base/services/core/java/com/android/server/audio/AudioService.java
+--- a/frameworks/base/services/core/java/com/android/server/audio/AudioService.java
++++ b/frameworks/base/services/core/java/com/android/server/audio/AudioService.java
+@@ -5010,6 +5010,13 @@
+             return;
+         }
+ 
++        // T95: honour "System sounds" off here too. AudioManager only checks it in the caller's
++        // process for playSoundEffect(int), so remote key clicks were still heard when it was off.
++        if (Settings.System.getIntForUser(mContentResolver,
++                Settings.System.SOUND_EFFECTS_ENABLED, 0, getCurrentUserId()) == 0) {
++            return;
++        }
++
+         if (effectType >= AudioManager.NUM_SOUND_EFFECTS || effectType < 0) {
+             Log.w(TAG, "AudioService effectType value " + effectType + " out of range");
+             return;

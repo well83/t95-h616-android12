@@ -1,0 +1,1098 @@
+diff -urN a/packages/apps/TvSettings/Settings/AndroidManifest.xml b/packages/apps/TvSettings/Settings/AndroidManifest.xml
+--- a/packages/apps/TvSettings/Settings/AndroidManifest.xml
++++ b/packages/apps/TvSettings/Settings/AndroidManifest.xml
+@@ -424,6 +424,24 @@
+             </intent-filter>
+         </activity>
+ 
++        <!-- T95: "All files access" (MANAGE_EXTERNAL_STORAGE), as in Android 13 TvSettings -->
++        <activity
++            android:name=".device.apps.specialaccess.ManageExternalStorageActivity"
++            android:theme="@style/TvSettingsActivityTheme"
++            android:taskAffinity=""
++            android:excludeFromRecents="true"
++            android:exported="true">
++            <intent-filter android:priority="1">
++                <category android:name="android.intent.category.DEFAULT" />
++                <action android:name="android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION" />
++            </intent-filter>
++            <intent-filter android:priority="1">
++                <category android:name="android.intent.category.DEFAULT" />
++                <action android:name="android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION" />
++                <data android:scheme="package" />
++            </intent-filter>
++        </activity>
++
+         <activity
+             android:name=".device.apps.AppManagementActivity"
+             android:configChanges="keyboard|keyboardHidden|navigation"
+diff -urN a/packages/apps/TvSettings/Settings/res/xml/special_app_access.xml b/packages/apps/TvSettings/Settings/res/xml/special_app_access.xml
+--- a/packages/apps/TvSettings/Settings/res/xml/special_app_access.xml
++++ b/packages/apps/TvSettings/Settings/res/xml/special_app_access.xml
+@@ -45,4 +45,8 @@
+             android:key="alarms_and_reminders"
+             android:title="@string/alarms_and_reminders_title"
+             android:fragment="com.android.tv.settings.device.apps.specialaccess.AlarmsAndReminders" />
++    <Preference
++            android:key="manage_external_storage"
++            android:title="@string/t95_manage_external_storage_title"
++            android:fragment="com.android.tv.settings.device.apps.specialaccess.ManageExternalStorage" />
+ </PreferenceScreen>
+diff -urN a/packages/apps/TvSettings/Settings/res/xml/manage_external_storage.xml b/packages/apps/TvSettings/Settings/res/xml/manage_external_storage.xml
+--- a/packages/apps/TvSettings/Settings/res/xml/manage_external_storage.xml
++++ b/packages/apps/TvSettings/Settings/res/xml/manage_external_storage.xml
+@@ -0,0 +1,27 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++  Copyright (C) 2021 The Android Open Source Project
++  Copyright (C) 2026 T95 H616 firmware
++
++  Licensed under the Apache License, Version 2.0 (the "License");
++  you may not use this file except in compliance with the License.
++  You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++  Unless required by applicable law or agreed to in writing, software
++  distributed under the License is distributed on an "AS IS" BASIS,
++  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++  See the License for the specific language governing permissions and
++  limitations under the License.
++  -->
++
++<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
++        android:title="@string/t95_manage_external_storage_title">
++    <Preference
++            android:key="header"
++            android:title="@string/t95_allow_manage_external_storage_description"
++            android:singleLineTitle="false"
++            android:selectable="false" />
++
++</PreferenceScreen>
+diff -urN a/packages/apps/TvSettings/Settings/src/com/android/tv/settings/device/apps/specialaccess/ManageExternalStorage.java b/packages/apps/TvSettings/Settings/src/com/android/tv/settings/device/apps/specialaccess/ManageExternalStorage.java
+--- a/packages/apps/TvSettings/Settings/src/com/android/tv/settings/device/apps/specialaccess/ManageExternalStorage.java
++++ b/packages/apps/TvSettings/Settings/src/com/android/tv/settings/device/apps/specialaccess/ManageExternalStorage.java
+@@ -0,0 +1,118 @@
++/*
++ * Copyright (C) 2021 The Android Open Source Project
++ * Copyright (C) 2026 T95 H616 firmware: "All files access" for TvSettings 12 (Android 13 TvSettings has it)
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package com.android.tv.settings.device.apps.specialaccess;
++
++import android.Manifest;
++import android.app.AppOpsManager;
++import android.app.tvsettings.TvSettingsEnums;
++import android.os.Bundle;
++
++import androidx.annotation.Keep;
++import androidx.annotation.NonNull;
++import androidx.preference.Preference;
++import androidx.preference.PreferenceGroup;
++import androidx.preference.SwitchPreference;
++import androidx.preference.TwoStatePreference;
++
++import com.android.settingslib.applications.ApplicationsState;
++import com.android.tv.settings.R;
++
++/**
++ * Settings screen for managing the "All files access" permission (MANAGE_EXTERNAL_STORAGE).
++ * Apps such as file managers check that android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION
++ * resolves before they use all files access: without this page they hide USB drives.
++ */
++@Keep
++public class ManageExternalStorage extends ManageAppOp {
++
++    private AppOpsManager mAppOpsManager;
++
++    @Override
++    public void onCreate(Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++        mAppOpsManager = getContext().getSystemService(AppOpsManager.class);
++    }
++
++    @Override
++    public int getAppOpsOpCode() {
++        return AppOpsManager.OP_MANAGE_EXTERNAL_STORAGE;
++    }
++
++    @Override
++    public String getPermission() {
++        return Manifest.permission.MANAGE_EXTERNAL_STORAGE;
++    }
++
++    @Override
++    public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
++        setPreferencesFromResource(R.xml.manage_external_storage, null);
++    }
++
++    @NonNull
++    @Override
++    public Preference bindPreference(@NonNull Preference preference,
++            ApplicationsState.AppEntry entry) {
++        final TwoStatePreference switchPref = (SwitchPreference) preference;
++        switchPref.setTitle(entry.label);
++        switchPref.setKey(entry.info.packageName);
++        switchPref.setIcon(entry.icon);
++        switchPref.setOnPreferenceChangeListener((pref, newValue) -> {
++            setManageExternalStorageAccess(entry, (Boolean) newValue);
++            return true;
++        });
++
++        switchPref.setSummary(getPreferenceSummary(entry));
++        switchPref.setChecked(((PermissionState) entry.extraInfo).isAllowed());
++
++        return switchPref;
++    }
++
++    @NonNull
++    @Override
++    public Preference createAppPreference() {
++        return new SwitchPreference(getPreferenceManager().getContext());
++    }
++
++    @NonNull
++    @Override
++    public PreferenceGroup getAppPreferenceGroup() {
++        return getPreferenceScreen();
++    }
++
++    private void setManageExternalStorageAccess(ApplicationsState.AppEntry entry, boolean grant) {
++        mAppOpsManager.setMode(getAppOpsOpCode(),
++                entry.info.uid, entry.info.packageName,
++                grant ? AppOpsManager.MODE_ALLOWED : AppOpsManager.MODE_ERRORED);
++        updateAppList();
++    }
++
++    private CharSequence getPreferenceSummary(ApplicationsState.AppEntry entry) {
++        if (entry.extraInfo instanceof PermissionState) {
++            return getContext().getText(((PermissionState) entry.extraInfo).isAllowed()
++                    ? R.string.app_permission_summary_allowed
++                    : R.string.app_permission_summary_not_allowed);
++        } else {
++            return null;
++        }
++    }
++
++    @Override
++    protected int getPageId() {
++        return TvSettingsEnums.APPS_SPECIAL_APP_ACCESS;
++    }
++}
+diff -urN a/packages/apps/TvSettings/Settings/src/com/android/tv/settings/device/apps/specialaccess/ManageExternalStorageActivity.java b/packages/apps/TvSettings/Settings/src/com/android/tv/settings/device/apps/specialaccess/ManageExternalStorageActivity.java
+--- a/packages/apps/TvSettings/Settings/src/com/android/tv/settings/device/apps/specialaccess/ManageExternalStorageActivity.java
++++ b/packages/apps/TvSettings/Settings/src/com/android/tv/settings/device/apps/specialaccess/ManageExternalStorageActivity.java
+@@ -0,0 +1,41 @@
++/*
++ * Copyright (C) 2021 The Android Open Source Project
++ * Copyright (C) 2026 T95 H616 firmware
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package com.android.tv.settings.device.apps.specialaccess;
++
++import androidx.fragment.app.Fragment;
++
++import com.android.tv.settings.TvSettingsActivity;
++import com.android.tv.settings.overlay.FlavorUtils;
++import com.android.tv.settings.system.SecurityFragment;
++
++/**
++ * Wrapper activity for {@link ManageExternalStorage}
++ */
++public class ManageExternalStorageActivity extends TvSettingsActivity {
++
++    @Override
++    protected Fragment createSettingsFragment() {
++        if (SecurityFragment.isRestrictedProfileInEffect(this)) {
++            finish();
++            return null;
++        } else {
++            return FlavorUtils.getFeatureFactory(this).getSettingsFragmentProvider()
++                    .newSettingsFragment(ManageExternalStorage.class.getName(), null);
++        }
++    }
++}
+diff -urN a/packages/apps/TvSettings/Settings/res/values-af/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-af/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-af/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-af/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Toegang tot alle lêers"</string>
++    <string name="t95_allow_manage_external_storage_description">"Laat hierdie program toe om alle lêers op hierdie toestel of enige gekoppelde bergingvolumes te lees, te wysig en uit te vee. Indien toestemming verleen word, kan die program sonder jou uitdruklike medewete by lêers ingaan."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-am/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-am/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-am/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-am/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"የሁሉም ፋይሎች መዳረሻ"</string>
++    <string name="t95_allow_manage_external_storage_description">"ይህ መተግበሪያ በዚህ መሣሪያ ላይ ወይም በማናቸውም የተገናኙ የማከማቻ መጠኖች ላይ ሁሉንም ፋይሎች እንዲያነብ፣ እንዲያሻሽል እና እንዲሰርዝ ይፍቀዱ። ፈቃድ ከተሰጠ፣ መተግበሪያ ያለ የእርስዎ ግልጽ የሆነ ዕውቀት ፋይሎችን መድረስ ይችላል።"</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-ar/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-ar/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-ar/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-ar/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"الوصول إلى كل الملفات"</string>
++    <string name="t95_allow_manage_external_storage_description">"يسمح هذا الإعداد لهذا التطبيق بقراءة كل الملفات وتعديلها وحذفها من هذا الجهاز أو أي وحدات تخزين متصلة. في حال تفعيله، يمكن أن يصل التطبيق إلى الملفات بدون إعلامك بذلك."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-as/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-as/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-as/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-as/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"সকলো ফাইলৰ এক্সেছ"</string>
++    <string name="t95_allow_manage_external_storage_description">"এই এপ্‌টোক এই ডিভাইচটোত অথবা অন্য যিকোনো সংযুক্ত ষ্ট\'ৰৰ ভলিউমসমূহত সকলো ফাইল পঢ়িব, সংশোধন কৰিব আৰু মচিবলৈ অনুমতি দিয়ক। যদি অনুমতি দিয়ে, আপোনাৰ নিশ্চিত জ্ঞানৰ অবিহনে এপে ফাইলবোৰ এক্সেছ কৰিব পাৰে।"</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-az/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-az/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-az/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-az/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Bütün fayllara giriş"</string>
++    <string name="t95_allow_manage_external_storage_description">"Bu tətbiqə bu cihazda və ya qoşulmuş cihazların yaddaşındakı bütün faylları oxumaq, dəyişmək və silmək icazəsi verin. İcazə verilsə, tətbiq xəbəriniz olmadan fayllara daxil ola bilər."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-be/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-be/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-be/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-be/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Доступ да ўсіх файлаў"</string>
++    <string name="t95_allow_manage_external_storage_description">"Дазвольце гэтай праграме счытваць, змяняць і выдаляць усе файлы на гэтай прыладзе ці ў падключаных сховішчах. З такім дазволам праграма зможа атрымліваць доступ да файлаў без вашага ведама."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-bg/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-bg/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-bg/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-bg/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Достъп до всички файлове"</string>
++    <string name="t95_allow_manage_external_storage_description">"Разрешете на това приложение да чете, променя и изтрива всички файлове на устройството или обемите на свързаните хранилища. Ако то получи разрешението, може да осъществява достъп до файловете без изричното ви знание."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-bn/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-bn/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-bn/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-bn/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"সব ফাইলে অ্যাক্সেস"</string>
++    <string name="t95_allow_manage_external_storage_description">"এই ডিভাইস অথবা এতে কানেক্ট রয়েছে এমন যেকোনও স্টোরেজের ভলিউমে থাকা সব ফাইল পড়তে, পরিবর্তন করতে এবং মুছতে এই অ্যাপকে অনুমতি দিন। অনুমতি দিলে এই অ্যাপ আপনাকে না জানিয়েই ফাইলগুলি অ্যাক্সেস করতে পারবে।"</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-b+sr+Latn/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-b+sr+Latn/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-b+sr+Latn/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-b+sr+Latn/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Pristup svim datotekama"</string>
++    <string name="t95_allow_manage_external_storage_description">"Dozvolite da ova aplikacija čita, menja i briše sve datoteke na ovom uređaju ili svim povezanim uređajima za skladištenje. Ako to dozvolite, aplikacija može da pristupa datotekama bez vašeg znanja."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-bs/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-bs/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-bs/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-bs/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Pristup svim fajlovima"</string>
++    <string name="t95_allow_manage_external_storage_description">"Dozvolite ovoj aplikaciji da čita, mijenja i briše sve fajlove na ovom uređaju ili svim povezanim uređajima za pohranu. Ako to dozvolite, aplikacija može pristupati fajlovima bez vašeg znanja."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-ca/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-ca/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-ca/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-ca/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Accés a tots els fitxers"</string>
++    <string name="t95_allow_manage_external_storage_description">"Permet que aquesta aplicació llegeixi, modifiqui i suprimeixi tots els fitxers d\'aquest dispositiu o de qualsevol volum d\'emmagatzematge connectat. L\'aplicació podrà accedir als fitxers sense el teu coneixement explícit."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-cs/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-cs/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-cs/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-cs/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Přístup ke všem souborům"</string>
++    <string name="t95_allow_manage_external_storage_description">"Povolte aplikaci načítat, upravovat a mazat soubory v tomto zařízení a v připojených úložištích. Pokud aplikaci oprávnění udělíte, bude mít přístup k souborům i bez vašeho vědomí."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-da/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-da/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-da/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-da/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Adgang til alle filer"</string>
++    <string name="t95_allow_manage_external_storage_description">"Giv denne app tilladelse til at læse, ændre og slette alle filer på denne enhed eller andre tilsluttede lagringsløsninger. Hvis du giver tilladelse til dette, kan appen få adgang til dine filer, uden du specifikt bliver gjort opmærksom på det."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-de/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-de/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-de/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-de/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Zugriff auf alle Dateien"</string>
++    <string name="t95_allow_manage_external_storage_description">"Du kannst dieser App erlauben, alle Dateien auf diesem Gerät und auf allen verbundenen Laufwerken zu lesen, zu ändern und zu löschen. Sie kann dann ohne deine explizite Zustimmung auf Dateien zugreifen."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-el/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-el/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-el/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-el/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Πρόσβαση σε όλα τα αρχεία"</string>
++    <string name="t95_allow_manage_external_storage_description">"Να επιτρέπεται σε αυτήν την εφαρμογή η ανάγνωση, η τροποποίηση και η διαγραφή όλων των αρχείων σε αυτήν τη συσκευή και σε κάθε συνδεδεμένη μονάδα αποθήκευσης. Εάν εκχωρηθούν σχετικά δικαιώματα, η εφαρμογή μπορεί να έχει πρόσβαση σε αρχεία χωρίς να έχετε ενημερωθεί ρητά."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-en-rAU/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-en-rAU/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-en-rAU/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-en-rAU/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"All files access"</string>
++    <string name="t95_allow_manage_external_storage_description">"Allow this app to read, modify and delete all files on this device or any connected storage volumes. If granted, app may access files without your explicit knowledge."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-en-rCA/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-en-rCA/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-en-rCA/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-en-rCA/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"All files access"</string>
++    <string name="t95_allow_manage_external_storage_description">"Allow this app to read, modify and delete all files on this device or any connected storage volumes. If granted, app may access files without your explicit knowledge."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-en-rGB/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-en-rGB/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-en-rGB/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-en-rGB/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"All files access"</string>
++    <string name="t95_allow_manage_external_storage_description">"Allow this app to read, modify and delete all files on this device or any connected storage volumes. If granted, app may access files without your explicit knowledge."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-en-rIN/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-en-rIN/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-en-rIN/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-en-rIN/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"All files access"</string>
++    <string name="t95_allow_manage_external_storage_description">"Allow this app to read, modify and delete all files on this device or any connected storage volumes. If granted, app may access files without your explicit knowledge."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-en-rXC/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-en-rXC/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-en-rXC/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-en-rXC/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"‎‏‎‎‎‎‎‏‎‏‏‏‎‎‎‎‎‎‏‎‎‏‎‎‎‏‎‏‏‏‏‏‏‏‏‎‏‏‏‏‎‏‎‏‏‏‎‎‏‏‎‏‎‎‏‏‎‏‏‎‏‏‎‎‏‎‏‏‎‎‎‎‏‎‎‎‎‏‎‎‏‏‏‏‏‏‏‏‎‏‏‎‎‏‎‎‎All files access‎‏‎‎‏‎"</string>
++    <string name="t95_allow_manage_external_storage_description">"‎‏‎‎‎‎‎‏‎‏‏‏‎‎‎‎‎‎‏‎‎‏‎‎‎‏‎‏‏‏‏‏‏‏‎‎‏‏‏‏‎‎‏‏‎‏‏‎‏‎‏‏‎‏‎‎‏‎‎‏‏‎‏‎‏‎‎‎‏‎‏‏‏‏‎‏‏‏‏‎‎‏‏‎‎‎‏‏‏‏‏‎‏‎‎‏‎Allow this app to read, modify and delete all files on this device or any connected storage volumes. If granted, app may access files without your explicit knowledge.‎‏‎‎‏‎"</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-es-rUS/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-es-rUS/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-es-rUS/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-es-rUS/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Acceso a todos los archivos"</string>
++    <string name="t95_allow_manage_external_storage_description">"Permite que esta app lea, modifique y borre todos los archivos en el dispositivo o cualquier volumen de almacenamiento conectado. Si habilitas el permiso, es posible que la app acceda a archivos sin tu conocimiento explícito."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-es/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-es/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-es/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-es/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Acceso a todos los archivos"</string>
++    <string name="t95_allow_manage_external_storage_description">"Permite que esta aplicación lea, modifique y elimine todos los archivos de este dispositivo o de cualquier volumen de almacenamiento conectado. Si le das permiso, podrá acceder a archivos sin avisarte expresamente."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-et/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-et/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-et/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-et/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Juurdepääs kõikidele failidele"</string>
++    <string name="t95_allow_manage_external_storage_description">"Sellel rakendusel lubatakse lugeda, muuta ja kustutada kõiki selles seadmes ning ühendatud andmekandjatel olevaid faile. Loa andmisel võib rakendus failidele juurde pääseda ilma teie teadmata."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-eu/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-eu/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-eu/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-eu/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Fitxategi orotarako sarbidea"</string>
++    <string name="t95_allow_manage_external_storage_description">"Eman gailuko edo konektatutako biltegiratze-unitateetako fitxategiak irakurtzeko, aldatzeko eta ezabatzeko baimena aplikazioari. Baimena emanez gero, baliteke aplikazioak fitxategiak atzitzea zuk jakin ez arren."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-fa/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-fa/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-fa/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-fa/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"دسترسی به همه فایل‌ها"</string>
++    <string name="t95_allow_manage_external_storage_description">"به این برنامه اجازه می‌دهد همه فایل‌های موجود در این دستگاه یا فضاهای ذخیره‌سازی متصل‌شده به آن را بخواند، تغییر دهد، و حذف کند. اگر این مجوز به برنامه داده شود، ممکن است بدون اطلاع صریح شما به فایل‌ها دسترسی یابد."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-fi/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-fi/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-fi/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-fi/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Pääsy kaikkiin tiedostoihin"</string>
++    <string name="t95_allow_manage_external_storage_description">"Salli sovelluksen lukea, muokata ja poistaa kaikkia tiedostoja tällä laitteella ja yhdistetyillä tallennuslaitteilla. Jos sallit tämän, sovelluksella on pääsy tiedostoihin ilman, että sinulle ilmoitetaan asiasta erikseen."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-fr-rCA/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-fr-rCA/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-fr-rCA/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-fr-rCA/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Accès à tous les fichiers"</string>
++    <string name="t95_allow_manage_external_storage_description">"Autoriser cette application à lire, à modifier et à supprimer tous les fichiers qui se trouvent sur cet appareil ou sur des volumes de stockage connectés. Si vous accordez cette autorisation, l\'application pourra accéder à des fichiers sans que vous le sachiez."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-fr/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-fr/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-fr/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-fr/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Accès à tous les fichiers"</string>
++    <string name="t95_allow_manage_external_storage_description">"Autoriser cette appli à lire, modifier et supprimer tous les fichiers sur cet appareil ou sur n\'importe quel volume de stockage connecté. Si cette option est activée, l\'appli pourra accéder à des fichiers à votre insu."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-gl/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-gl/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-gl/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-gl/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Acceso a todos os ficheiros"</string>
++    <string name="t95_allow_manage_external_storage_description">"Permite que esta aplicación lea, modifique e elimine todos os ficheiros deste dispositivo ou de calquera unidade de almacenamento conectada. Se lle dás permiso, a aplicación poderá acceder aos ficheiros sen que se che notifique explicitamente."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-gu/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-gu/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-gu/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-gu/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"બધી ફાઇલોનો ઍક્સેસ"</string>
++    <string name="t95_allow_manage_external_storage_description">"આ ઍપને આ ડિવાઇસ અથવા કોઈપણ કનેક્ટેડ સ્ટોરેજ વૉલ્યૂમ પરની બધી ફાઇલો વાંચવા, ફેરફાર કરવા અને ડિલીટ કરવાની મંજૂરી આપો. જો મંજૂરી આપવામાં આવે, તો ઍપ તમને જાણ કર્યા વિના ફાઇલોને ઍક્સેસ કરી શકે છે."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-hi/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-hi/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-hi/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-hi/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"सभी फ़ाइलों का ऐक्सेस है"</string>
++    <string name="t95_allow_manage_external_storage_description">"इस ऐप्लिकेशन को अनुमति दें, ताकि वह इस डिवाइस और इससे जुड़े स्टोरेज पर मौजूद फ़ाइलों को पढ़ सके, उनमें बदलाव कर सके, और उन्हें मिटा सके. अगर आप अनुमति देते हैं, तो यह ऐप्लिकेशन आपको सूचना दिए बिना फ़ाइलों को ऐक्सेस कर सकता है."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-hr/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-hr/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-hr/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-hr/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Pristup svim datotekama"</string>
++    <string name="t95_allow_manage_external_storage_description">"Dopustite toj aplikaciji čitanje, izmjenu i brisanje svih datoteka na ovom uređaju ili drugim povezanim uređajima za pohranu. Ako date to dopuštenje, aplikacija može pristupati datotekama bez vašeg znanja."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-hu/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-hu/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-hu/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-hu/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Hozzáférés minden fájlhoz"</string>
++    <string name="t95_allow_manage_external_storage_description">"Engedélyezi ennek az alkalmazásnak az eszközön és a csatlakoztatott tárolóköteteken található összes fájl olvasását, módosítását és törlését. Ha engedélyezve van, az alkalmazás anélkül férhet hozzá a fájlokhoz, hogy Önt külön tájékoztatná róla."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-hy/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-hy/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-hy/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-hy/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Բոլոր ֆայլերի հասանելիություն"</string>
++    <string name="t95_allow_manage_external_storage_description">"Դուք կարող եք թույլատրել այս հավելվածին կարդալ, փոփոխել և ջնջել այս սարքի կամ միացված կրիչների բոլոր ֆայլերը։ Եթե թույլատրեք, հավելվածը կկարողանա օգտվել ֆայլերից՝ առանց ձեր իմացության։"</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-in/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-in/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-in/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-in/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Akses semua file"</string>
++    <string name="t95_allow_manage_external_storage_description">"Mengizinkan aplikasi ini untuk membaca, mengubah, dan menghapus semua file di perangkat ini atau media penyimpanan yang terpasang. Jika diberikan, aplikasi dapat mengakses file tanpa sepengetahuan Anda."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-is/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-is/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-is/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-is/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Aðgangur að öllum skrám"</string>
++    <string name="t95_allow_manage_external_storage_description">"Leyfa þessu forriti að lesa, breyta og eyða öllum skrám í þessu tæki eða tengdum geymsludrifum. Ef heimild er veitt fær forritið aðgang að skránum þínum án þess að þér sé tilkynnt sérstaklega um það."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-it/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-it/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-it/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-it/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Accesso a tutti i file"</string>
++    <string name="t95_allow_manage_external_storage_description">"Consenti a questa app di leggere, modificare ed eliminare tutti i file memorizzati su questo dispositivo o su qualsiasi volume di archiviazione collegato. Se concedi l\'autorizzazione, l\'app potrà accedere ai file senza informarti."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-iw/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-iw/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-iw/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-iw/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"גישה לכל הקבצים"</string>
++    <string name="t95_allow_manage_external_storage_description">"לאפליקציה הזו תהיה הרשאה לקרוא, לשנות ולמחוק את כל הקבצים במכשיר הזה או בכל אחסון שמחובר אליו. אם ההרשאה ניתנת, האפליקציה תורשה לגשת לקבצים מבלי ליידע אותך במפורש."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-ja/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-ja/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-ja/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-ja/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"すべてのファイルへのアクセス"</string>
++    <string name="t95_allow_manage_external_storage_description">"このアプリに対して、デバイス内または接続されているストレージ ボリューム内のファイルすべての参照、変更、削除を許可します。許可されている場合、アプリがユーザーの事前の承認なしにファイルにアクセスすることもあります。"</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-ka/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-ka/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-ka/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-ka/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"წვდომა ყველა ფაილზე"</string>
++    <string name="t95_allow_manage_external_storage_description">"აპს აძლევს უფლებას, წაიკითხოს, შეცვალოს და წაშალოს ყველა ფაილი ამ მოწყობილობაზე და ნებისმიერ დაკავშირებულ მეხსიერებაზე. ამ უფლების მინიჭების შემთხვევაში, აპს შეიძლება ფაილებზე წვდომა ჰქონდეს ისე, რომ ამის შესახებ არ იცოდეთ."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-kk/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-kk/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-kk/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-kk/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Барлық файлды пайдалану"</string>
++    <string name="t95_allow_manage_external_storage_description">"Қолданбаға осы құрылғыдағы немесе жалғанған сыртқы жад құрылғыларындағы барлық файлды оқуға, өзгертуге немесе жоюға рұқсат береді. Егер осы рұқсат берілсе, қолданба файлдарды сіздің келісіміңізсіз пайдалана алады."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-km/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-km/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-km/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-km/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"ចូលប្រើ​ឯកសារ​ទាំងអស់"</string>
++    <string name="t95_allow_manage_external_storage_description">"អនុញ្ញាតឱ្យ​កម្មវិធី​នេះ​អាន កែសម្រួល និងលុប​ឯកសារ​ទាំងអស់​នៅលើ​ឧបករណ៍​នេះ ឬឧបករណ៍ផ្ទុកទាំងឡាយ​ដែលបានភ្ជាប់។ ប្រសិនបើ​ផ្ដល់​ការអនុញ្ញាត កម្មវិធីនេះ​អាច​ចូលប្រើ​ឯកសារ ដោយ​មិនឱ្យ​អ្នកដឹង។"</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-kn/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-kn/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-kn/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-kn/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"ಎಲ್ಲಾ ಫೈಲ್‌ಗಳ ಪ್ರವೇಶ"</string>
++    <string name="t95_allow_manage_external_storage_description">"ಈ ಸಾಧನ ಅಥವಾ ಕನೆಕ್ಟ್ ಮಾಡಿದ ಶೇಖರಣಾ ವಾಲ್ಯೂಮ್‌ಗಳಲ್ಲಿ ಎಲ್ಲಾ ಫೈಲ್‌ಗಳನ್ನು ಓದಲು, ಮಾರ್ಪಡಿಸಲು ಮತ್ತು ಅಳಿಸಲು ಈ ಆ್ಯಪ್‌ಗೆ ಅನುಮತಿಸಿ. ಅನುಮತಿಸಿದರೆ, ಬಳಕೆದಾರರ ಪೂರ್ವಾನುಮತಿ ಇಲ್ಲದೆ ಆ್ಯಪ್‌ಗಳು ಫೈಲ್‌ಗಳನ್ನು ಪ್ರವೇಶಿಸಬಹುದು."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-ko/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-ko/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-ko/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-ko/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"모든 파일에 액세스"</string>
++    <string name="t95_allow_manage_external_storage_description">"앱이 이 기기 또는 연결된 모든 저장장치에 있는 파일을 모두 읽고 수정하고 삭제하도록 허용합니다. 권한을 부여하면 앱이 나에게 명시적으로 알리지 않고도 파일에 액세스할 수 있습니다."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-ky/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-ky/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-ky/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-ky/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Бардык файлдарга мүмкүнчүлүк"</string>
++    <string name="t95_allow_manage_external_storage_description">"Бул колдонмого түзмөктөгү жана башка байланышкан сактагычтардагы бардык файлдарды көрүп, өзгөртүп жана өчүрүүгө уруксат бересизби? Колдонмо файлдарды сизге айтпай пайдалана алат."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-lo/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-lo/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-lo/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-lo/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"ສິດການເຂົ້າເຖິງໄຟລ໌ທັງໝົດ"</string>
++    <string name="t95_allow_manage_external_storage_description">"ອະນຸຍາດໃຫ້ແອັບນີ້ອ່ານ, ແກ້ໄຂ ແລະ ລຶບໄຟລ໌ທັງໝົດຢູ່ອຸປະກອນນີ້ ຫຼື ບ່ອນຈັດເກັບຂໍ້ມູນໃດກໍຕາມທີ່ເຊື່ອມຕໍ່ໄວ້. ຫາກໄດ້ຮັບອະນຸຍາດແລ້ວ, ແອັບຈະສາມາດເຂົ້າເຖິງໄຟລ໌ໂດຍແຈ້ງໃຫ້ທ່ານຮັບຮູ້ຢ່າງຈະແຈ້ງໄດ້."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-lt/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-lt/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-lt/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-lt/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Visų failų prieiga"</string>
++    <string name="t95_allow_manage_external_storage_description">"Šiai programai leidžiama nuskaityti, keisti ir ištrinti visus failus, esančius šiame įrenginyje ar bet kurioje prijungtoje saugykloje. Jei suteiksite leidimą, programa gali pasiekti failus jūsų tiksliai neinformavus."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-lv/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-lv/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-lv/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-lv/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Piekļuve visiem failiem"</string>
++    <string name="t95_allow_manage_external_storage_description">"Atļaujiet šai lietotnei lasīt, pārveidot un dzēst visus failus šajā ierīcē vai pievienotajās atmiņas ierīcēs. Ja piešķirsiet atļauju, lietotne varēs piekļūt failiem, jums par to nezinot."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-mk/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-mk/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-mk/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-mk/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Пристап до сите датотеки"</string>
++    <string name="t95_allow_manage_external_storage_description">"Дозволете апликацијава да ги чита, менува и брише сите датотеки на уредов или на поврзаните мемориски уреди. Ако се дозволи, апликацијата може да пристапува до датотеките без ваше изречно знаење."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-ml/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-ml/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-ml/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-ml/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"എല്ലാ ഫയലുകളിലേക്കും ആക്സസ്"</string>
++    <string name="t95_allow_manage_external_storage_description">"ഈ ഉപകരണത്തിലെയോ ഇതുമായി ബന്ധിപ്പിച്ചിട്ടുള്ള ഏതെങ്കിലും സ്‌റ്റോറേജുകളിലെയോ എല്ലാ ഫയലുകളും വായിക്കാനും പരിഷ്ക്കരിക്കാനും ഇല്ലാതാക്കാനും ഈ ആപ്പിനെ അനുവദിക്കുക. അനുമതി നൽകിയിട്ടുണ്ടെങ്കിൽ, നിങ്ങളുടെ അറിവില്ലാതെ തന്നെ ആപ്പ് ഫയലുകൾ ആക്സസ് ചെയ്തേക്കാം."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-mn/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-mn/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-mn/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-mn/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Бүх файлд хандах хандалт"</string>
++    <string name="t95_allow_manage_external_storage_description">"Энэ аппад энэ төхөөрөмж дээрх эсвэл холбогдсон дурын хадгалах сангийн бүх файлыг унших, өөрчлөх болон устгахыг зөвшөөрөх. Зөвшөөрөл олгогдсон бол апп нь танд тодорхойлон мэдэгдэлгүйгээр файлд хандаж болзошгүй."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-mr/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-mr/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-mr/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-mr/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"सर्व फाइलचा अ‍ॅक्सेस"</string>
++    <string name="t95_allow_manage_external_storage_description">"या ॲपला या डिव्हाइसवरील किंवा कनेक्ट केलेल्या स्टोरेज व्‍हॉल्‍यूममधील सर्व फाइल वाचण्याची, सुधारित करण्याची आणि हटवण्याची अनुमती द्या. अनुमती दिली असल्यास, ॲप कदाचित तुम्हाला न विचारता फाइलला अ‍ॅक्सेस करू शकते"</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-ms/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-ms/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-ms/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-ms/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Akses semua fail"</string>
++    <string name="t95_allow_manage_external_storage_description">"Benarkan apl ini membaca, mengubah suai dan memadamkan semula fail pada peranti ini atau mana-mana unit storan yang disambungkan. Jika dibenarkan, apl mungkin mengakses fail tanpa pengetahuan anda secara jelas."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-my/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-my/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-my/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-my/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"ဖိုင်အားလုံး သုံးခွင့်"</string>
++    <string name="t95_allow_manage_external_storage_description">"ဤစက်ပစ္စည်း (သို့) ချိတ်ဆက်ထားသော သိုလှောင်နေရာရှိ ဖိုင်များအားလုံးကို ဖတ်ရန်၊ ပြင်ဆင်ရန်နှင့် ဖျက်ရန် ဤအက်ပ်ကို ခွင့်ပြုပါ။ ခွင့်ပြုပြီးပါက အက်ပ်သည် သင့်အား အသိမပေးဘဲ ဖိုင်များကို အသုံးပြုနိုင်ပါမည်။"</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-nb/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-nb/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-nb/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-nb/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Tilgang til alle filer"</string>
++    <string name="t95_allow_manage_external_storage_description">"Gi denne appen tillatelse til å lese, endre og slette alle filer på denne enheten eller tilkoblede lagringsvolum. Hvis du gir appen denne tillatelsen, kan den få tilgang til filer uten at du er klar over det."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-ne/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-ne/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-ne/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-ne/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"सबै फाइलहरूमाथिको पहुँच"</string>
++    <string name="t95_allow_manage_external_storage_description">"यो एपलाई यो डिभाइस वा जोडिएको कुनै भण्डारणमा रहेका सबै फाइलहरू पढ्ने, परिमार्जन गर्ने तथा मेट्ने अनुमति दिनुहोस्। अनुमति दिइएका खण्डमा यो एपले तपाईंको स्पष्ट अनुमतिविनै फाइलहरू प्रयोग गर्नसक्छ।"</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-nl/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-nl/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-nl/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-nl/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Toegang tot alle bestanden"</string>
++    <string name="t95_allow_manage_external_storage_description">"Toestaan dat deze app alle bestanden op dit apparaat of gekoppelde opslagvolumes kan lezen, aanpassen of verwijderen. Indien verleend, kan de app zonder jouw medeweten toegang tot bestanden krijgen."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-or/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-or/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-or/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-or/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"ସମସ୍ତ ଫାଇଲକୁ ଆକ୍ସେସ୍"</string>
++    <string name="t95_allow_manage_external_storage_description">"ଏହି ଡିଭାଇସ୍ କିମ୍ବା ଯେ କୌଣସି ସଂଯୁକ୍ତ ଥିବା ଷ୍ଟୋରେଜ୍ ଭଲ୍ୟୁମରେ ଥିବା ସମସ୍ତ ଫାଇଲକୁ ପଢ଼ିବା, ପରିବର୍ତ୍ତନ କରିବା ଏବଂ ଡିଲିଟ୍ କରିବା ପାଇଁ ଏହି ଆପକୁ ଅନୁମତି ଦିଅନ୍ତୁ। ଯଦି ଅନୁମତି ଦିଆଯାଏ, ତେବେ ଆପ୍ ଆପଣଙ୍କୁ ସ୍ପଷ୍ଟ ନକରି ଫାଇଲଗୁଡ଼ିକୁ ଆକ୍ସେସ୍ କରିପାରେ।"</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-pa/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-pa/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-pa/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-pa/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"ਸਾਰੀਆਂ ਫ਼ਾਈਲਾਂ ਤੱਕ ਪਹੁੰਚ"</string>
++    <string name="t95_allow_manage_external_storage_description">"ਇਸ ਐਪ ਨੂੰ ਇਸ ਡੀਵਾਈਸ ਜਾਂ ਇਸ ਨਾਲ ਕਨੈਕਟ ਕਿਸੇ ਵੀ ਸਟੋਰੇਜ ਭਾਗ ਦੀਆਂ ਸਾਰੀਆਂ ਫ਼ਾਈਲਾਂ ਨੂੰ ਪੜ੍ਹਨ, ਸੋਧਣ ਅਤੇ ਮਿਟਾਉਣ ਦੀ ਆਗਿਆ ਦਿਓ। ਜੇ ਇਜਾਜ਼ਤ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ, ਤਾਂ ਐਪ ਤੁਹਾਨੂੰ ਸੂਚਿਤ ਕੀਤੇ ਬਿਨਾਂ ਫ਼ਾਈਲਾਂ ਤੱਕ ਪਹੁੰਚ ਕਰ ਸਕਦੀ ਹੈ।"</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-pl/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-pl/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-pl/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-pl/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Dostęp do wszystkich plików"</string>
++    <string name="t95_allow_manage_external_storage_description">"Zezwól tej aplikacji na odczytywanie, modyfikowanie i usuwanie plików na tym urządzeniu oraz wszelkich połączonych woluminach pamięci. Aplikacje z tymi uprawnieniami mogą korzystać z dostępu do plików bez konieczności wyraźnego informowania Cię o tym."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-pt-rBR/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-pt-rBR/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-pt-rBR/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-pt-rBR/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Acesso a todos os arquivos"</string>
++    <string name="t95_allow_manage_external_storage_description">"Permitir que o app leia, modifique e exclua todos os arquivos deste dispositivo ou de qualquer volume de armazenamento conectado. Se a permissão for concedida, o app poderá acessar arquivos sem nenhum aviso prévio."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-pt-rPT/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-pt-rPT/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-pt-rPT/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-pt-rPT/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Acesso a todos os ficheiros"</string>
++    <string name="t95_allow_manage_external_storage_description">"Permita que esta app leia, modifique e elimine todos os ficheiros neste dispositivo ou em qualquer volume de armazenamento ligado. Se a autorização for concedida, a app poderá aceder aos ficheiros sem o seu conhecimento explícito."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-pt/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-pt/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-pt/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-pt/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Acesso a todos os arquivos"</string>
++    <string name="t95_allow_manage_external_storage_description">"Permitir que o app leia, modifique e exclua todos os arquivos deste dispositivo ou de qualquer volume de armazenamento conectado. Se a permissão for concedida, o app poderá acessar arquivos sem nenhum aviso prévio."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-ro/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-ro/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-ro/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-ro/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Acces la toate fișierele"</string>
++    <string name="t95_allow_manage_external_storage_description">"Permiteți aplicației să citească, să modifice și să șteargă toate fișierele de pe dispozitiv sau din spațiile de stocare conectate. Dacă îi permiteți, aplicația poate accesa fișierele fără consimțământul dvs. explicit."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-ru/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-ru/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-ru/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-ru/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Доступ ко всем файлам"</string>
++    <string name="t95_allow_manage_external_storage_description">"Приложение сможет читать, изменять и удалять все файлы на этом устройстве и любых подключенных носителях. Доступ к файлам будет осуществляться без дополнительного уведомления."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-si/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-si/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-si/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-si/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"සියලු ගොනු ප්‍රවේශය"</string>
++    <string name="t95_allow_manage_external_storage_description">"මෙම යෙදුමට මෙම උපාංගයේ හෝ ඕනෑම සබැඳුණු ගබඩා ධාරිතාවක ඇති සියලු ගොනු කියවීමට, වෙනස් කිරීමට සහ මැකීමට ඉඩ දෙන්න. ප්‍රදානය කළහොත්, ඔබේ ප්‍රකාශිත දැනුම රහිතව යෙදුමට ගොනු වෙත ප්‍රවේශ විය හැකිය."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-sk/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-sk/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-sk/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-sk/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Prístup k všetkým súborom"</string>
++    <string name="t95_allow_manage_external_storage_description">"Povoľte tejto aplikácii čítať, upravovať a odstraňovať všetky súbory v tomto zariadení alebo akýchkoľvek pripojených úložiskách. Po udelení tohto povolenia bude môcť aplikácia používať súbory bez vášho vedomia."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-sl/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-sl/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-sl/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-sl/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Dostop do vseh datotek"</string>
++    <string name="t95_allow_manage_external_storage_description">"Tej aplikaciji dovolite, da bere, spreminja in briše vse datoteke v tej napravi ali drugih povezanih nosilcih za shranjevanje. Če daste to dovoljenje, bo aplikacija morda dostopala do datotek brez vaše vednosti."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-sq/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-sq/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-sq/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-sq/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Qasje te të gjithë skedarët"</string>
++    <string name="t95_allow_manage_external_storage_description">"Lejo që ky aplikacion të lexojë, modifikojë dhe fshijë të gjithë skedarët në këtë pajisje ose në çdo volum hapësire ruajtjeje të lidhur. Nëse lejohet, aplikacioni mund të ketë qasje te skedarët pa dijeninë tënde të qartë."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-sr/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-sr/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-sr/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-sr/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Приступ свим датотекама"</string>
++    <string name="t95_allow_manage_external_storage_description">"Дозволите да ова апликација чита, мења и брише све датотеке на овом уређају или свим повезаним уређајима за складиштење. Ако то дозволите, апликација може да приступа датотекама без вашег знања."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">All files access</string>
++    <string name="t95_allow_manage_external_storage_description">Allow this app to read, modify and delete all files on this device or any connected storage volumes. If granted, app may access files without your explicit knowledge.</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-sv/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-sv/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-sv/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-sv/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Åtkomst till alla filer"</string>
++    <string name="t95_allow_manage_external_storage_description">"Tillåt att den här appen får läsa, redigera och radera alla filer på enheten och eventuella anslutna lagringsutrymmen. Om du beviljar behörigheten kan appen komma åt filer utan att du informeras."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-sw/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-sw/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-sw/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-sw/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Kufikia faili zote"</string>
++    <string name="t95_allow_manage_external_storage_description">"Ruhusu programu hii isome, irekebishe na kufuta faili zote kwenye kifaa hiki au nafasi zozote za hifadhi zilizounganishwa. Ukiipa ruhusa, huenda programu ikafikia faili bila ufahamu wako."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-ta/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-ta/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-ta/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-ta/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"ஃபைல்கள் அனைத்திற்குமான அணுகல்"</string>
++    <string name="t95_allow_manage_external_storage_description">"இந்த சாதனத்திலோ இணைக்கப்பட்டுள்ள சேமிப்பகங்களிலோ உள்ள ஃபைல்கள் அனைத்தையும் படிக்கவும் நீக்கவும் அவற்றில் மாற்றங்களைச் செய்யவும் இந்த ஆப்ஸை அனுமதிக்கும். அனுமதி வழங்கப்படும் பட்சத்தில் உங்களுக்குத் தெரியாமலேயே ஃபைல்களை ஆப்ஸ் அணுகக்கூடும்."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-te/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-te/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-te/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-te/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"అన్ని ఫైళ్లకు యాక్సెస్"</string>
++    <string name="t95_allow_manage_external_storage_description">"ఈ పరికరంలో, లేదా కనెక్ట్ చేయబడిన ఏవైనా స్టోరేజ్ వాల్యూమ్‌లలో, అన్ని ఫైళ్లను చదవడానికి, మార్చడానికి, తొలగించడానికి ఈ యాప్‌నకు అనుమతిని ఇవ్వండి. అటువంటి అనుమతిని మీరు మంజూరు చేస్తే, మీకు ప్రత్యేకంగా తెలియపరచకుండానే మీ ఫైళ్లను యాప్, యాక్సెస్ చేయవచ్చు."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-th/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-th/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-th/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-th/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"การเข้าถึงไฟล์ทั้งหมด"</string>
++    <string name="t95_allow_manage_external_storage_description">"อนุญาตให้แอปนี้อ่าน แก้ไข และลบไฟล์ทั้งหมดในอุปกรณ์นี้หรือวอลุ่มของพื้นที่เก็บข้อมูลใดๆ ที่เชื่อมต่อ หากได้รับอนุญาต แอปอาจเข้าถึงไฟล์ได้โดยที่คุณไม่ทราบอย่างชัดแจ้ง"</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-tl/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-tl/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-tl/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-tl/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Access sa lahat ng file"</string>
++    <string name="t95_allow_manage_external_storage_description">"Payagan ang app na ito na basahin, baguhin, at i-delete ang lahat ng file sa device na ito o sa anumang nakakonektang storage volume. Kung pagbibigyan ito, puwedeng mag-access ng mga file ang app nang hindi mo nalalaman."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-tr/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-tr/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-tr/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-tr/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Tüm dosyalara erişim"</string>
++    <string name="t95_allow_manage_external_storage_description">"Bu uygulamanın, bu cihazdaki veya cihaza bağlı depolama birimlerindeki tüm dosyaları okumasına, değiştirmesine ve silmesine izin verin. İzin verilirse uygulama size açıkça bildirmeden dosyalara erişebilir."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-uk/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-uk/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-uk/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-uk/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Доступ до всіх файлів"</string>
++    <string name="t95_allow_manage_external_storage_description">"Дозволити цьому додатку переглядати, змінювати та видаляти всі файли на цьому пристрої або інших підключених носіях пам\'яті. Після надання дозволу додаток може отримувати доступ до файлів без вашого відома."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-ur/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-ur/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-ur/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-ur/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"سبھی فائلز کی رسائی"</string>
++    <string name="t95_allow_manage_external_storage_description">"اس ایپ کو اس آلہ یا کسی منسلک اسٹوریج والیوم کی تمام فائلز کو پڑھنے، بڑا کرنے اور حذف کرنے کی اجازت دیں۔ اگر اجازت دی گئی تو، ایپ آپ کی صَرِيح معلومات کے بغیر فائلز تک رسائی حاصل کر سکتی ہے۔"</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-uz/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-uz/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-uz/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-uz/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Barcha fayllarga kirish ruxsati"</string>
++    <string name="t95_allow_manage_external_storage_description">"Bu ilovaga mazkur qurilmadagi yoki ulangan xotira qurilmalaridagi barcha fayllarni oʻqish, tahrirlash va oʻchirib tashlash uchun ruxsat beriladi. Ruxsat berilgandan keyin ilova fayllardan sizning xabaringizsiz foydalana oladi."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-vi/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-vi/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-vi/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-vi/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Quyền truy cập vào mọi tệp"</string>
++    <string name="t95_allow_manage_external_storage_description">"Cho phép ứng dụng này đọc, sửa đổi và xóa tất cả các tệp trên thiết bị này hoặc bất kỳ thiết bị lưu trữ nào đã kết nối. Nếu bạn cho phép, ứng dụng có thể truy cập vào các tệp mà không cần thông báo rõ ràng cho bạn."</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-zh-rCN/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-zh-rCN/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-zh-rCN/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-zh-rCN/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"所有文件访问权限"</string>
++    <string name="t95_allow_manage_external_storage_description">"允许此应用读取、修改和删除此设备或任何已连接存储卷上的所有文件。如果您授予该权限，应用无需明确通知您即可访问文件。"</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-zh-rHK/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-zh-rHK/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-zh-rHK/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-zh-rHK/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"所有檔案存取權"</string>
++    <string name="t95_allow_manage_external_storage_description">"允許此應用程式讀取、修改和刪除此裝置或任何已連接的儲存空間卷宗上的所有檔案。如獲得權限，應用程式可能會在您不知情的情況下存取檔案。"</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-zh-rTW/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-zh-rTW/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-zh-rTW/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-zh-rTW/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"所有檔案的存取權"</string>
++    <string name="t95_allow_manage_external_storage_description">"允許這個應用程式讀取、修改及刪除這部裝置或任何已連結儲存空間上的所有檔案。如果應用程式獲得授權，可能會在你不知情的情況下存取檔案。"</string>
++</resources>
+diff -urN a/packages/apps/TvSettings/Settings/res/values-zu/strings_t95_allfiles.xml b/packages/apps/TvSettings/Settings/res/values-zu/strings_t95_allfiles.xml
+--- a/packages/apps/TvSettings/Settings/res/values-zu/strings_t95_allfiles.xml
++++ b/packages/apps/TvSettings/Settings/res/values-zu/strings_t95_allfiles.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- T95: from packages/apps/Settings (AOSP translations), for the TvSettings "All files access" page -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="t95_manage_external_storage_title">"Ukufinyelela kuwo wonke amafayela"</string>
++    <string name="t95_allow_manage_external_storage_description">"Vumela lolu hlelo lokusebenza ukuthi lufunde, lulungise luphinde lususe wonke amafayela kule divayisi noma kwamanye amavolumu axhunyiwe esitoreji. Uma linikeziwe, uhlelo lokusebenza lungafinyelela kumafayela ngaphandle kokwazi kwakho okusobala."</string>
++</resources>

@@ -1,0 +1,89 @@
+--- a/hardware/broadcom/wlan/bcmdhd/wifi_hal/wifi_logger.cpp	2026-12-21 09:42:26.054710521 +0100
++++ b/hardware/broadcom/wlan/bcmdhd/wifi_hal/wifi_logger.cpp	2026-12-21 09:42:26.055951274 +0100
+@@ -623,6 +623,11 @@
+         : WifiCommand("SetLogHandler", iface, id), mHandler(handler)
+     { }
+ 
++    /* T95: start() can fail after registering the handler (dhd without LOGGER_SET_HAL_PID) */
++    void removeEventHandler() {
++        unregisterVendorHandler(GOOGLE_OUI, GOOGLE_DEBUG_RING_EVENT);
++    }
++
+     int start() {
+         ALOGV("Register loghandler");
+         int result;
+@@ -665,7 +670,7 @@
+ 
+         /* unregister event handler */
+         unregisterVendorHandler(GOOGLE_OUI, GOOGLE_DEBUG_RING_EVENT);
+-        wifi_unregister_cmd(wifiHandle(), id());
++        wifi_unregister_cmd(wifiHandle(), this);
+ 
+         WifiRequest request(familyId(), ifaceId());
+         int result = request.create(GOOGLE_OUI, LOGGER_RESET_LOGGING);
+@@ -748,7 +753,10 @@
+     }
+     result = (wifi_error)cmd->start();
+     if (result != WIFI_SUCCESS) {
+-        wifi_unregister_cmd(handle, id);
++        /* T95: the log and alert handlers share id 0: remove this command, not the first one
++         * with the same id, or wifi_cleanup() finds a freed command in the table */
++        cmd->removeEventHandler();
++        wifi_unregister_cmd(handle, cmd);
+         cmd->releaseRef();
+         return result;
+     }
+@@ -799,7 +807,7 @@
+ 
+         /* unregister alert handler */
+         unregisterVendorHandler(GOOGLE_OUI, GOOGLE_DEBUG_MEM_DUMP_EVENT);
+-        wifi_unregister_cmd(wifiHandle(), id());
++        wifi_unregister_cmd(wifiHandle(), this);
+         ALOGD("Success to clear alerthandler");
+         return WIFI_SUCCESS;
+     }
+@@ -955,7 +963,7 @@
+ 
+         /* unregister alert handler */
+         unregisterVendorHandler(BRCM_OUI, BRCM_VENDOR_EVENT_HANGED);
+-        wifi_unregister_cmd(wifiHandle(), id());
++        wifi_unregister_cmd(wifiHandle(), this);
+         ALOGI("Success to clear restarthandler");
+         return WIFI_SUCCESS;
+     }
+@@ -1148,7 +1156,7 @@
+     }
+     result = (wifi_error)cmd->start();
+     if (result != WIFI_SUCCESS) {
+-        wifi_unregister_cmd(handle,HAL_START_REQUEST_ID);
++        wifi_unregister_cmd(handle, cmd);
+         cmd->releaseRef();
+         return result;
+     }
+@@ -1169,7 +1177,7 @@
+     }
+     result = (wifi_error)cmd->preInit();
+     if (result != WIFI_SUCCESS) {
+-        wifi_unregister_cmd(handle,HAL_START_REQUEST_ID);
++        wifi_unregister_cmd(handle, cmd);
+         cmd->releaseRef();
+         return result;
+     }
+@@ -1207,7 +1215,7 @@
+ 
+     result = (wifi_error)cmd->start();
+     if (result != WIFI_SUCCESS) {
+-        wifi_unregister_cmd(handle, HAL_RESTART_ID);
++        wifi_unregister_cmd(handle, cmd);
+         cmd->releaseRef();
+         return result;
+     }
+@@ -1279,7 +1287,7 @@
+     }
+     result = (wifi_error)cmd->start();
+     if (result != WIFI_SUCCESS) {
+-        wifi_unregister_cmd(handle, id);
++        wifi_unregister_cmd(handle, cmd);
+         cmd->releaseRef();
+         return result;
+     }

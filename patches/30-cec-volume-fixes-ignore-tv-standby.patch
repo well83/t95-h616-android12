@@ -1,0 +1,110 @@
+diff -urN a/frameworks/base/services/core/java/com/android/server/hdmi/HdmiCecLocalDevicePlayback.java b/frameworks/base/services/core/java/com/android/server/hdmi/HdmiCecLocalDevicePlayback.java
+--- a/frameworks/base/services/core/java/com/android/server/hdmi/HdmiCecLocalDevicePlayback.java	2023-06-16 04:08:55.000000000 +0200
++++ b/frameworks/base/services/core/java/com/android/server/hdmi/HdmiCecLocalDevicePlayback.java	2026-12-20 14:27:31.151885397 +0100
+@@ -93,7 +93,8 @@
+                     mAddress, Constants.ADDR_AUDIO_SYSTEM), new SendMessageCallback() {
+                         @Override
+                         public void onSendCompleted(int error) {
+-                            if (error != SendMessageResult.SUCCESS) {
++                            // In consideration of occasional transmission failures.
++                            if (error == SendMessageResult.NACK) {
+                                 HdmiLogger.debug(
+                                         "AVR did not respond to <Give System Audio Mode Status>");
+                                 mService.setSystemAudioActivated(false);
+@@ -184,6 +185,24 @@
+         }
+     }
+ 
++    /**
++     * T95: "Device auto power off" (tv_send_standby_on_sleep) set to off also makes the box ignore
++     * &lt;Standby&gt; from the TV. AOSP uses it only for the other direction, in onStandby().
++     */
++    @Override
++    @ServiceThreadOnly
++    @Constants.HandleMessageResult
++    protected int handleStandby(HdmiCecMessage message) {
++        assertRunOnServiceThread();
++        if (mService.getHdmiCecConfig().getIntValue(
++                HdmiControlManager.CEC_SETTING_NAME_TV_SEND_STANDBY_ON_SLEEP)
++                    == HdmiControlManager.TV_SEND_STANDBY_ON_SLEEP_DISABLED) {
++            Slog.i(TAG, "Ignoring <Standby>: device auto power off is disabled");
++            return Constants.HANDLED;
++        }
++        return super.handleStandby(message);
++    }
++
+     @Override
+     @ServiceThreadOnly
+     protected void onInitializeCecComplete(int initiatedBy) {
+diff -urN a/frameworks/base/services/core/java/com/android/server/hdmi/HdmiCecLocalDeviceSource.java b/frameworks/base/services/core/java/com/android/server/hdmi/HdmiCecLocalDeviceSource.java
+--- a/frameworks/base/services/core/java/com/android/server/hdmi/HdmiCecLocalDeviceSource.java	2023-06-16 04:08:55.000000000 +0200
++++ b/frameworks/base/services/core/java/com/android/server/hdmi/HdmiCecLocalDeviceSource.java	2026-12-20 14:27:31.150918205 +0100
+@@ -84,7 +84,7 @@
+                 callback);
+         if (action == null) {
+             Slog.w(TAG, "Cannot initiate queryDisplayStatus");
+-            invokeCallback(callback, HdmiControlManager.RESULT_EXCEPTION);
++            invokeCallback(callback, HdmiControlManager.POWER_STATUS_UNKNOWN);
+             return;
+         }
+         addAndStartAction(action);
+diff -urN a/frameworks/base/services/core/java/com/android/server/hdmi/HdmiControlService.java b/frameworks/base/services/core/java/com/android/server/hdmi/HdmiControlService.java
+--- a/frameworks/base/services/core/java/com/android/server/hdmi/HdmiControlService.java	2023-06-16 04:08:55.000000000 +0200
++++ b/frameworks/base/services/core/java/com/android/server/hdmi/HdmiControlService.java	2026-12-20 14:27:31.151448049 +0100
+@@ -2560,6 +2560,15 @@
+         return mIsCecAvailable;
+     }
+ 
++    /**
++     * Queries the display status of the TV and calls {@code callback} upon completion.
++     *
++     * If this is a non-source device, or if the query fails for any reason, the callback will
++     * be called with {@link HdmiControlManager.POWER_STATUS_UNKNOWN}.
++     *
++     * If the query succeeds, the callback will be called with one of the other power status
++     * constants.
++     */
+     @ServiceThreadOnly
+     protected void queryDisplayStatus(final IHdmiControlCallback callback) {
+         assertRunOnServiceThread();
+@@ -2577,7 +2586,7 @@
+ 
+         if (source == null) {
+             Slog.w(TAG, "Local source device not available");
+-            invokeCallback(callback, HdmiControlManager.RESULT_SOURCE_NOT_AVAILABLE);
++            invokeCallback(callback, HdmiControlManager.POWER_STATUS_UNKNOWN);
+             return;
+         }
+         source.queryDisplayStatus(callback);
+@@ -2946,13 +2955,7 @@
+         if (isEnabled == HdmiControlManager.HDMI_CEC_CONTROL_ENABLED) {
+             queryDisplayStatus(new IHdmiControlCallback.Stub() {
+                 public void onComplete(int status) {
+-                    if (status == HdmiControlManager.POWER_STATUS_UNKNOWN
+-                            || status == HdmiControlManager.RESULT_EXCEPTION
+-                            || status == HdmiControlManager.RESULT_SOURCE_NOT_AVAILABLE) {
+-                        mIsCecAvailable = false;
+-                    } else {
+-                        mIsCecAvailable = true;
+-                    }
++                    mIsCecAvailable = status != HdmiControlManager.POWER_STATUS_UNKNOWN;
+                     if (!listeners.isEmpty()) {
+                         invokeHdmiControlStatusChangeListenerLocked(listeners,
+                                 isEnabled, mIsCecAvailable);
+diff -urN a/frameworks/base/services/core/java/com/android/server/hdmi/SendKeyAction.java b/frameworks/base/services/core/java/com/android/server/hdmi/SendKeyAction.java
+--- a/frameworks/base/services/core/java/com/android/server/hdmi/SendKeyAction.java	2023-06-16 04:08:55.000000000 +0200
++++ b/frameworks/base/services/core/java/com/android/server/hdmi/SendKeyAction.java	2026-12-20 14:27:31.152012176 +0100
+@@ -157,9 +157,11 @@
+                 mTargetAddress, cecKeycodeAndParams), new SendMessageCallback() {
+                 @Override
+                 public void onSendCompleted(int error) {
+-                    if (error != SendMessageResult.SUCCESS) {
++                    // Disable System Audio Mode, if the AVR doesn't acknowledge
++                    // a <User Control Pressed> message.
++                    if (error == SendMessageResult.NACK) {
+                         HdmiLogger.debug(
+-                            "AVR did not respond to <User Control Pressed>");
++                            "AVR did not acknowledge <User Control Pressed>");
+                         localDevice().mService.setSystemAudioActivated(false);
+                     }
+                 }

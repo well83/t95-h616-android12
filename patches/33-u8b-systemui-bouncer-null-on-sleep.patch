@@ -1,0 +1,20 @@
+diff -urN a/frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarKeyguardViewManager.java b/frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarKeyguardViewManager.java
+--- a/frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarKeyguardViewManager.java
++++ b/frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarKeyguardViewManager.java
+@@ -903,12 +903,14 @@
+ 
+     @Override
+     public boolean isBouncerShowing() {
+-        return mBouncer.isShowing() || isShowingAlternateAuth();
++        // T95: on TV mBouncer can still be null when MediaHierarchyManager asks while going to sleep
++        return (mBouncer != null && mBouncer.isShowing()) || isShowingAlternateAuth();
+     }
+ 
+     @Override
+     public boolean bouncerIsOrWillBeShowing() {
+-        return mBouncer.isShowing() || mBouncer.getShowingSoon();
++        // T95: see isBouncerShowing()
++        return mBouncer != null && (mBouncer.isShowing() || mBouncer.getShowingSoon());
+     }
+ 
+     public boolean isFullscreenBouncer() {

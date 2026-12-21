@@ -1,0 +1,11 @@
+diff -urN a/hardware/ssv/wlan/firmware/ssv6x5x/ssv6x5x-wifi.cfg b/hardware/ssv/wlan/firmware/ssv6x5x/ssv6x5x-wifi.cfg
+--- a/hardware/ssv/wlan/firmware/ssv6x5x/ssv6x5x-wifi.cfg	2026-12-04 22:47:31.590606626 +0100
++++ b/hardware/ssv/wlan/firmware/ssv6x5x/ssv6x5x-wifi.cfg	2026-12-20 14:27:31.154325595 +0100
+@@ -10,7 +10,6 @@
+ # Priority.3 default firmware
+ ##################################################
+ firmware_path = /vendor/etc/firmware/ssv6x5x/
+-flash_bin_path = /vendor/etc/firmware/ssv6x5x/flash.bin
+ ############################################################
+ # MAC address
+ #
