@@ -97,7 +97,8 @@ cartella `configs/t95-axp313`, il suo prodotto `apollo_t95axp313` e la sua **rel
 provata da un utente 4PDA sulla versione **eMMC**. Dalla axp313-test11 anche lì sospensione e risveglio funzionano:
 l'interrupt di risveglio del Wi-Fi (host-wake) bloccava la sospensione leggera s2idle, ora non sveglia più il
 sistema (kernel `0005`). Per la versione **NAND** di quella scheda c'è una build di prova,
-[`t95-h616-u8c-nand2`](https://github.com/well83/t95-h616-android12/releases/tag/t95-h616-u8c-nand2), non ancora provata su una scheda NAND.
+[`t95-h616-u8c-nand2`](https://github.com/well83/t95-h616-android12/releases/tag/t95-h616-u8c-nand2): sulla prima scheda NAND
+si è flashata fino in fondo, ma quel box ha la chiave del produttore bruciata e non la avvia ([controlla prima](#come-flashare)). L'avvio da NAND non è ancora confermato.
 
 Una terza scheda, **H61X-T95MAX-AXP313A-V3.0** (PMIC **AXP313A**, Wi-Fi **XR819**, solo 2,4 GHz, niente Bluetooth, eMMC), usa la
 stessa cartella e lo stesso prodotto della scheda AXP313A con tre modifiche al device tree (`tools/t95_axp313_xr819_dts.sh`):
@@ -142,6 +143,21 @@ un'immagine fatta per una scheda sull'altra: il nome del file dice per quale sch
 
 ## Come flashare
 
+> [!IMPORTANT]
+> **Controlla prima il fuse della chiave (`sunxi_rotpk`).** Su alcuni box la chiave del produttore è bruciata negli eFuse del SoC.
+> Un box così avvia solo firmware firmati con quella chiave: le mie immagini si flashano fino in fondo, ma poi il box non dà
+> segni di vita. La chiave non si può togliere. Sul firmware che hai ora, esegui come root (per esempio `su` in Termux):
+>
+> ```
+> cat /sys/class/sunxi_info/sys_info
+> ```
+>
+> - `sunxi_rotpk : 0`: nessuna chiave bruciata, puoi continuare.
+> - `sunxi_rotpk : 1`: **non flashare le mie immagini**, resta sul firmware che funziona.
+>
+> `sunxi_secure : secure` da solo non è un problema. Senza root: se sul tuo box si avviano sia lo stock A27/A29 sia iconBIT A32,
+> la chiave non è bruciata, perché sono firmati con chiavi diverse.
+
 1. **Salva il firmware attuale**, se ce l'hai, oppure trova quello originale della tua revisione.
 2. Servono un cavo USB A-A (maschio-maschio) e PhoenixSuit (Windows) o OpenixSuit (Linux).
 3. Scarica dalle [Releases](../../releases) l'immagine unica `T95-H616-a12-u8c-user.img.xz` (release `t95-h616-u8c`, tutte le
@@ -168,14 +184,15 @@ Questo firmware **non scrive chiavi negli eFuse** (niente rotpk: il bootloader s
 `don't have rotpk, skip check`), quindi il box non resta legato alle mie chiavi. Puoi flashare in qualsiasi
 momento il firmware originale o un altro firmware T95 in formato secure (toc0/toc1) nello stesso modo.
 La modalità FEL (tasto reset + USB) sta nella ROM del SoC e non si può cancellare, quindi il box si può
-sempre recuperare.
+sempre recuperare. Se il tuo box ha già la chiave del produttore bruciata (`sunxi_rotpk : 1`), si avvia solo un
+firmware firmato con quella chiave.
 
 > [!IMPORTANT]
 > **Secure bit.** L'immagine è in formato secure: durante il flash il bootloader stampa
 > `burn sboot ok, set secure bit`. Sul mio box, come sulla maggior parte dei T95 H616 col firmware
 > originale, il SoC era già in modalità secure di fabbrica, quindi non cambia nulla. Se però il tuo box è
 > stato venduto con un firmware **non secure**, il flash attiva la modalità secure **per sempre**: da quel
-> momento il box avvia solo firmware secure (toc0/toc1), firmati con qualsiasi chiave. Per verificarlo
+> momento il box avvia solo firmware secure (toc0/toc1), firmati con qualsiasi chiave se `sunxi_rotpk` è 0 ([vedi sopra](#come-flashare)). Per verificarlo
 > prima del flash: il firmware originale è secure se la sua immagine contiene `toc0.fex`/`toc1.fex` (e non
 > solo boot0/u-boot), oppure guarda il log UART.
 

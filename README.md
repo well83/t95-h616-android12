@@ -90,7 +90,8 @@ A second board, **H616-T95MAX-AXP313A-V2.0** (PMIC **AXP313A**, Wi-Fi/BT **BCM43
 folder `configs/t95-axp313`, its own product `apollo_t95axp313` and its own **release** (`axp313-b25-final`, before:
 `axp313-final` and the test pre-releases `axp313-*`), tested by a 4PDA user on the **eMMC** version. Since axp313-test11 sleep and wake-up work there too: the Wi-Fi host-wake
 interrupt blocked light sleep (s2idle), so it is no longer a wakeup source (kernel `0005`). The **NAND** version of
-that board has a test build, [`t95-h616-u8c-nand2`](https://github.com/well83/t95-h616-android12/releases/tag/t95-h616-u8c-nand2), not tested on a NAND board yet.
+that board has a test build, [`t95-h616-u8c-nand2`](https://github.com/well83/t95-h616-android12/releases/tag/t95-h616-u8c-nand2): on the first NAND board
+it flashed to the end, but that box has the manufacturer's key burned in and does not boot it ([check first](#flashing)). Booting from NAND is not confirmed yet.
 
 A third board, **H61X-T95MAX-AXP313A-V3.0** (PMIC **AXP313A**, Wi-Fi **XR819**, 2.4 GHz only, no Bluetooth, eMMC), uses the same
 folder and product as the AXP313A board with three device-tree changes (`tools/t95_axp313_xr819_dts.sh`): Wi-Fi SDIO bank PG
@@ -134,6 +135,21 @@ b23 and test builds: `update.T95-…`; up to b22: `t95axp806` / `t95axp313`).
 
 ## Flashing
 
+> [!IMPORTANT]
+> **Check the key fuse first (`sunxi_rotpk`).** On some boxes the manufacturer's key is burned into the SoC eFuses.
+> Such a box only boots firmware signed with that key: my images flash to the end, but then the box shows no sign of
+> life. The key cannot be removed. On the firmware you have now, run as root (for example `su` in Termux):
+>
+> ```
+> cat /sys/class/sunxi_info/sys_info
+> ```
+>
+> - `sunxi_rotpk : 0`: no key is burned, you can go on.
+> - `sunxi_rotpk : 1`: **do not flash my images**, stay on the firmware that works.
+>
+> `sunxi_secure : secure` alone is not a problem. Without root: if both the stock A27/A29 and iconBIT A32 boot on your
+> box, no key is burned, because they are signed with different keys.
+
 1. **Back up your current firmware** if you have it, or find the stock firmware for your revision.
 2. You need a USB A-A (male-male) cable and PhoenixSuit (Windows) or OpenixSuit (Linux).
 3. Download from [Releases](../../releases) the single image `T95-H616-a12-u8c-user.img.xz` (release `t95-h616-u8c`, all the
@@ -159,14 +175,15 @@ flash the full image once.
 This firmware **does not burn keys into the eFuses** (no rotpk: the bootloader prints
 `don't have rotpk, skip check`), so the box is not tied to my keys. You can flash stock or any other T95
 firmware in secure format (toc0/toc1) the same way. FEL mode (reset button + USB) lives in the SoC ROM and
-cannot be erased, so the box can always be recovered.
+cannot be erased, so the box can always be recovered. If your box already has the manufacturer's key burned in
+(`sunxi_rotpk : 1`), only firmware signed with that key will boot.
 
 > [!IMPORTANT]
 > **Secure bit.** The image is in secure format: while flashing, the bootloader prints
 > `burn sboot ok, set secure bit`. On my box, as on most T95 H616 boxes with stock firmware, the SoC was
 > already in secure mode from the factory, so nothing changes. If your box shipped with **non-secure**
 > firmware, flashing turns secure mode on **permanently**. After that, the box only boots secure firmware
-> (toc0/toc1), signed with any key. To check before flashing: the stock firmware is secure if its image
+> (toc0/toc1), signed with any key as long as `sunxi_rotpk` is 0 ([see above](#flashing)). To check before flashing: the stock firmware is secure if its image
 > contains `toc0.fex`/`toc1.fex` (not just boot0/u-boot), or check the UART log.
 
 ## Usage notes
