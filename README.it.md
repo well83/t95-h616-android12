@@ -96,9 +96,12 @@ Una seconda scheda, **H616-T95MAX-AXP313A-V2.0** (PMIC **AXP313A**, Wi-Fi/BT **B
 cartella `configs/t95-axp313`, il suo prodotto `apollo_t95axp313` e la sua **release** (`axp313-b25-final`, prima `axp313-final` e le pre-release di prova `axp313-*`),
 provata da un utente 4PDA sulla versione **eMMC**. Dalla axp313-test11 anche lì sospensione e risveglio funzionano:
 l'interrupt di risveglio del Wi-Fi (host-wake) bloccava la sospensione leggera s2idle, ora non sveglia più il
-sistema (kernel `0005`). Per la versione **NAND** di quella scheda c'è una build di prova,
-[`t95-h616-u8c-nand2`](https://github.com/well83/t95-h616-android12/releases/tag/t95-h616-u8c-nand2): sulla prima scheda NAND
-si è flashata fino in fondo, ma quel box ha la chiave del produttore bruciata e non la avvia ([controlla prima](#come-flashare)). L'avvio da NAND non è ancora confermato.
+sistema (kernel `0005`). Per la versione **NAND** di quella scheda vedi sotto.
+
+**NAND raw** (SpecTek/Micron L85C, sigla "PFC52 -10AL"): build di prova [`t95-h616-u8c-nand2`](https://github.com/well83/t95-h616-android12/releases/tag/t95-h616-u8c-nand2).
+Sulla **H616-T95MAX-V4.0** (AXP305) di un utente si flasha, si avvia e funziona: Wi-Fi, Ethernet, Bluetooth, telecomando, riavvio e
+spegnimento/accensione ([issue #2](../../issues/2)). Su una **H616-T95MAX-AXP313A-V2.0** si è flashata fino in fondo, ma quel box ha la chiave
+del produttore bruciata e non la avvia ([controlla prima](#come-flashare)), quindi sulle schede AXP313A la NAND non è ancora confermata. L'uso prolungato non è provato.
 
 Una terza scheda, **H61X-T95MAX-AXP313A-V3.0** (PMIC **AXP313A**, Wi-Fi **XR819**, solo 2,4 GHz, niente Bluetooth, eMMC), usa la
 stessa cartella e lo stesso prodotto della scheda AXP313A con tre modifiche al device tree (`tools/t95_axp313_xr819_dts.sh`):
@@ -128,7 +131,7 @@ per scheda restano disponibili per quel caso, ma contengono ancora `qw` (vedi [C
 funzionamento è **ancora da confermare**. Sulla scheda di un utente la `u6-cmd11` ha rilevato il chip, poi il Wi-Fi si spegneva da
 solo dopo un attimo; la u7b e la u8c hanno altre due modifiche ciascuna, non ancora provate su quel chip.
 
-Guarda la scritta stampata sulla scheda: **H616-T95MAX-V4.0** (questo box, PMIC AXP806 o AXP305) = file `T95-AXP806-…`,
+Guarda la scritta stampata sulla scheda: **H616-T95MAX-V4.0** (questo box, PMIC AXP806 o AXP305) con eMMC = file `T95-AXP806-…` (NAND: solo build di prova `t95-h616-u8c-nand2`),
 **H616-T95MAX-AXP313A-V2.0** con eMMC = file `T95-AXP313-eMMC-…` (NAND: solo build di prova `t95-h616-u8c-nand2`),
 **H61X-T95MAX-AXP313A-V3.0** (Wi-Fi XR819) = file `T95-AXP313-eMMC-a12-b25-xr819-final-…`,
 **H616-T95MAX-V4.0** con Wi-Fi XR819 al posto di UWE5622 = gli stessi file `T95-AXP806-…` (dalla b25).

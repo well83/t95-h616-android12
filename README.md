@@ -89,9 +89,13 @@ remote, FD655 display, both USB ports.
 A second board, **H616-T95MAX-AXP313A-V2.0** (PMIC **AXP313A**, Wi-Fi/BT **BCM43342**, 2 GB), has its own board
 folder `configs/t95-axp313`, its own product `apollo_t95axp313` and its own **release** (`axp313-b25-final`, before:
 `axp313-final` and the test pre-releases `axp313-*`), tested by a 4PDA user on the **eMMC** version. Since axp313-test11 sleep and wake-up work there too: the Wi-Fi host-wake
-interrupt blocked light sleep (s2idle), so it is no longer a wakeup source (kernel `0005`). The **NAND** version of
-that board has a test build, [`t95-h616-u8c-nand2`](https://github.com/well83/t95-h616-android12/releases/tag/t95-h616-u8c-nand2): on the first NAND board
-it flashed to the end, but that box has the manufacturer's key burned in and does not boot it ([check first](#flashing)). Booting from NAND is not confirmed yet.
+interrupt blocked light sleep (s2idle), so it is no longer a wakeup source (kernel `0005`). For the **NAND**
+version of that board see below.
+
+**Raw NAND** (SpecTek/Micron L85C, marking "PFC52 -10AL"): test build [`t95-h616-u8c-nand2`](https://github.com/well83/t95-h616-android12/releases/tag/t95-h616-u8c-nand2).
+On a user's **H616-T95MAX-V4.0** (AXP305) it flashes, boots and works: Wi-Fi, Ethernet, Bluetooth, remote, restart and power off/on
+([issue #2](../../issues/2)). On an **H616-T95MAX-AXP313A-V2.0** it flashed to the end, but that box has the manufacturer's key burned
+in and does not boot it ([check first](#flashing)), so NAND is not confirmed on AXP313A boards yet. Long-term use is not tested.
 
 A third board, **H61X-T95MAX-AXP313A-V3.0** (PMIC **AXP313A**, Wi-Fi **XR819**, 2.4 GHz only, no Bluetooth, eMMC), uses the same
 folder and product as the AXP313A board with three device-tree changes (`tools/t95_axp313_xr819_dts.sh`): Wi-Fi SDIO bank PG
@@ -120,7 +124,7 @@ contain `qw` (see [Removed](#removed)).
 **still to be confirmed**. On a user's board `u6-cmd11` detected the chip, then Wi-Fi switched itself off after a moment; u7b
 and u8c have two more changes each, not tested on that chip yet.
 
-Look at the name printed on the board: **H616-T95MAX-V4.0** (this box, PMIC AXP806 or AXP305) = files `T95-AXP806-…`,
+Look at the name printed on the board: **H616-T95MAX-V4.0** (this box, PMIC AXP806 or AXP305) with eMMC = files `T95-AXP806-…` (NAND: test build `t95-h616-u8c-nand2` only),
 **H616-T95MAX-AXP313A-V2.0** with eMMC = files `T95-AXP313-eMMC-…` (NAND: test build `t95-h616-u8c-nand2` only),
 **H61X-T95MAX-AXP313A-V3.0** (Wi-Fi XR819) = files `T95-AXP313-eMMC-a12-b25-xr819-final-…`,
 **H616-T95MAX-V4.0** with Wi-Fi XR819 instead of UWE5622 = the same files `T95-AXP806-…` (since b25).
