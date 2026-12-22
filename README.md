@@ -90,7 +90,7 @@ A second board, **H616-T95MAX-AXP313A-V2.0** (PMIC **AXP313A**, Wi-Fi/BT **BCM43
 folder `configs/t95-axp313`, its own product `apollo_t95axp313` and its own **release** (`axp313-b25-final`, before:
 `axp313-final` and the test pre-releases `axp313-*`), tested by a 4PDA user on the **eMMC** version. Since axp313-test11 sleep and wake-up work there too: the Wi-Fi host-wake
 interrupt blocked light sleep (s2idle), so it is no longer a wakeup source (kernel `0005`). The **NAND** version of
-that board does not flash yet (the U-Boot NAND driver of the BSP does not start the chip).
+that board has a test build, [`t95-h616-u8c-nand2`](https://github.com/well83/t95-h616-android12/releases/tag/t95-h616-u8c-nand2), not tested on a NAND board yet.
 
 A third board, **H61X-T95MAX-AXP313A-V3.0** (PMIC **AXP313A**, Wi-Fi **XR819**, 2.4 GHz only, no Bluetooth, eMMC), uses the same
 folder and product as the AXP313A board with three device-tree changes (`tools/t95_axp313_xr819_dts.sh`): Wi-Fi SDIO bank PG
@@ -120,7 +120,7 @@ contain `qw` (see [Removed](#removed)).
 and u8c have two more changes each, not tested on that chip yet.
 
 Look at the name printed on the board: **H616-T95MAX-V4.0** (this box, PMIC AXP806 or AXP305) = files `T95-AXP806-…`,
-**H616-T95MAX-AXP313A-V2.0** with eMMC = files `T95-AXP313-eMMC-…` (the NAND version is not supported yet),
+**H616-T95MAX-AXP313A-V2.0** with eMMC = files `T95-AXP313-eMMC-…` (NAND: test build `t95-h616-u8c-nand2` only),
 **H61X-T95MAX-AXP313A-V3.0** (Wi-Fi XR819) = files `T95-AXP313-eMMC-a12-b25-xr819-final-…`,
 **H616-T95MAX-V4.0** with Wi-Fi XR819 instead of UWE5622 = the same files `T95-AXP806-…` (since b25).
 The single image `T95-H616-…` (release `t95-h616-u8c`) is for all of them except NAND.
@@ -241,7 +241,7 @@ plus the single-image test board **t95-h616** / **apollo_t95h616**, which share 
 | `patches/22-u6-no-aw-zram-flush-at-boot.patch` | u6: no Allwinner zram flush at boot (`ActivityManagerService.java`). On boxes below 2 GB it marked all zram pages idle right after boot and wrote them to the backing file on the eMMC (~200 MB at every boot on a 1 GiB box), so the first app launches after boot read them back from flash (A/B test on the 1 GiB box: first launch median 3285 vs 2895 ms, peaks of 7–9 s). On 2 GB boxes (no backing device) the thread checked `backing_dev` every 30 s forever. The AOSP writeback of idle pages stays on. The stock A29 firmware has no writeback at all |
 | `patches/23-u6-uboot-bootdelay1-ctrlc.patch` | u6: U-Boot waits 1 s (`bootdelay=1` in `device/softwinner/apollo/common/system/env.cfg`, the env used by the Android `pack`) and stops only with Ctrl+C (`AUTOBOOT_KEYED`; in U-Boot 2018.07 `AUTOBOOT_KEYED_CTRLC` does not stop the autoboot, so `common/autoboot.c` gets the upstream check, plus a guard against an overflow when there are no stop strings). Other characters, e.g. noise on a floating UART RX line, do not stop the boot |
 | `patches/24-u5-apps-obtainium-aurora-localsend.patch` | u5: `apps/Android.mk` and `t95_product.mk`: Obtainium 1.7.4, Aurora Store 4.8.4 and LocalSend 1.18.2 (F-Droid builds, they update from F-Droid), SmartTube 32.80 stable (GitHub build: it updates from inside the app), F-Droid 2.0.3, comments for Arc 1.2.2-t95.1 |
-| `patches/25-u6-nand1-uboot-nand-l85c-40mhz.patch` | u6-nand1: U-Boot NAND driver, SpecTek/Micron L85C (`FxxL85C71KSBAB`, `MT29F128G08CBEBB3W`, ID `2C 84 64 3C A9 04`) at 40 MHz instead of 75 MHz, like the stock A29 firmware and iconBIT A32 (same change as kernel `0011`). The NAND test image also sets `eraseflag = 0x11` (full NAND erase on flashing) and adds a `TOC0_NAND0000000` entry (= `toc0.fex`) for OpenixSuit only while it is built; the eMMC images keep `eraseflag = 1` |
+| `patches/25-u6-nand1-uboot-nand-l85c-40mhz.patch` | u6-nand1: U-Boot NAND driver, SpecTek/Micron L85C (`FxxL85C71KSBAB`, `MT29F128G08CBEBB3W`, ID `2C 84 64 3C A9 04`) at 40 MHz instead of 75 MHz, like the stock A29 firmware and iconBIT A32 (same change as kernel `0011`). The `u6-nand1` test image also set `eraseflag = 0x11` (full NAND erase on flashing; since u8c-nand2 see patch 37). NAND test images also add a `TOC0_NAND0000000` entry (= `toc0.fex`) for OpenixSuit only while it is built; the eMMC images keep `eraseflag = 1` |
 | `patches/17c-arclauncher-1.3.0-t95.patch` | [Arc Launcher](https://github.com/meddouribadis/arclauncher) (tag 1.3.0), since u7b (1.3.0-t95.1): the changes of patch 17b on 1.3.0 (the dark default background is now the upstream default). Build as patch 12 |
 | `patches/26-remove-qw-root-daemon.patch` | u7b: removes `qw`, the renamed `su` daemon of the Allwinner SDK that ran as root (`homlet.mk`), and all its SELinux rules. Only the DragonBox/DragonAging factory tests used it |
 | `patches/27-u7-ssv-wifi-raw-audio.patch` | u7b: Wi-Fi SV6256P (`wifi.direct.interface` = `p2p0` as in a stock firmware with this chip, `online_reset = 0`: no automatic chip reset; to be confirmed); audio policy without the AC3/E-AC3/DTS profiles that are not packed in IEC61937 (they were sent to the PCM mixer or to HDMI unpacked: use the IEC packer in Kodi). The SDIO part (`ctl-spec-caps = <0x408>` on `sdc1`: timeout for the 1.8 V switch) is in the board folders |
@@ -254,6 +254,7 @@ plus the single-image test board **t95-h616** / **apollo_t95h616**, which share 
 | `patches/34-u8b-settingslib-suggestions-detached-fragment.patch` | u8c: Settings crash when leaving them quickly |
 | `patches/35-u8b-audio-no-clicks-when-system-sounds-off.patch` | u8c: no more clicks from the remote when system sounds are off |
 | `patches/36-u8c-wifi-bcm-hal-stale-command.patch` | u8c: Broadcom Wi-Fi HAL (bcmdhd): crash of the Wi-Fi service every time Wi-Fi was turned off |
+| `patches/37-u8c-nand2-uboot-full-erase-only-on-nand.patch` | u8c-nand2: U-Boot erases the whole storage on flashing only if it is NAND (`0x11`, factory bad block marks kept, also instead of the `0x12` sent by OpenixSuit "Full Erase"); eMMC unchanged. In the same build `model` in the t95-h616 device trees (U-Boot and kernel) is `sun50iw9 T95 H616`: the precompiled Allwinner NAND code stops with 0 blocks if it does not start with `sun` (issue #2) |
 | `tools/bl31_t95_patch.py` | creates `bin/bl31_<board>.bin` (`bl31_t95-axp806.bin`, `bl31_t95-axp313.bin`; `pack` picks it by board name) from `bl31.bin`: skips the H618-only "hardware check" (0x1F4C). With `--fakeoff` it also adds the old power-off workaround of b13–b15 (PSCI SYSTEM_OFF, 0x1CF0..0x1D00), not needed since b16 |
 | `tools/t95_board_dts.py` | generates the t95-axp806 `board.dts` from p2 (output already in `configs/t95-axp806`) |
 | `tools/t95_sys_config.py` | generates the t95-axp806 `sys_config.fex` from p2 + the stock T95 `sys_config.fex` |
@@ -280,7 +281,7 @@ cp    device/softwinner/apollo/apollo_p2.mk device/softwinner/apollo/apollo_t95.
 bash ../t95-h616-android12/patches/07-kernel-5.4.302/merge-ack-5.4.302.sh longan/kernel/linux-5.4 ~/k302   # kernel 5.4.302
 git -C ~/k302/linux-5.4 am $PWD/../t95-h616-android12/patches/07-kernel-5.4.302/{000[4-9],001[012]}-*.patch   # since b25: 0004-0006, since u4: 0007-0008, since u4-iec3: 0009, since u5: 0010, since u6-nand1: 0011, since u8c: 0012
 rsync -a --delete --exclude=.git ~/k302/linux-5.4/ longan/kernel/linux-5.4/
-for p in 03a 03b 04 05 08 09 10 11 13 14 15 16 16a 17 18 19 20 21 22 23 24 26 27 28; do git apply -p1 ../t95-h616-android12/patches/$p-*.patch; done   # 14: git apply only (renames)
+for p in 03a 03b 04 05 08 09 10 11 13 14 15 16 16a 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37; do git apply -p1 ../t95-h616-android12/patches/$p-*.patch; done   # 14: git apply only (renames)
 B=device/softwinner/apollo/common/media/bootanimation/bootanimation.zip
 python3 ../t95-h616-android12/tools/t95_bootsound.py $B $B.new -24 && mv $B.new $B   # boot sound -24 dB
 python3 ../t95-h616-android12/tools/t95_wallpaper.py device/softwinner/apollo/t95-common/overlay/frameworks/base/core/res/res

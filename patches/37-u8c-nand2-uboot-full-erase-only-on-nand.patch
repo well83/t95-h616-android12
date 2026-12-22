@@ -1,0 +1,21 @@
+--- a/longan/brandy/brandy-2.0/u-boot-2018/sprite/sprite_erase.c
++++ b/longan/brandy/brandy-2.0/u-boot-2018/sprite/sprite_erase.c
+@@ -55,6 +55,18 @@
+ 	nodeoffset = fdt_path_offset (working_fdt,"/soc/platform" );
+ 	fdt_getprop_u32(working_fdt, nodeoffset, "eraseflag", &need_erase_flag);
+ 
++	/*
++	 * T95 H616: raw NAND is always fully erased (factory bad blocks are
++	 * kept), because the NFTL layout left by the stock driver (v1.17) may
++	 * not be readable here. This also replaces 0x12 (OpenixSuit "full
++	 * erase"), which would erase the factory bad block marks as well.
++	 * eMMC keeps the flag sent by the flashing tool.
++	 */
++	if (get_boot_storage_type() == STORAGE_NAND) {
++		printf("NAND storage: full erase\n");
++		need_erase_flag = 0x11;
++	}
++
+ 	printf("need erase flash: %d\n", need_erase_flag);
+ #ifdef CONFIG_SUNXI_SECURE_STORAGE
+ 	char boot_slot = 0;

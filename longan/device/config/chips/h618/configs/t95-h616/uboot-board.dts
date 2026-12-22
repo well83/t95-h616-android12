@@ -29,7 +29,8 @@
 };
 
 /{
-	model = "T95 H616";
+	/* must start with "sun": the Allwinner NFTL blob (NAND) checks it */
+	model = "sun50iw9 T95 H616";
 	compatible = "allwinner,h616", "arm,sun50iw9p1";
 
 	reg_usb0_vbus: usb0-vbus {

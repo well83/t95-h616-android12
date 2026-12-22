@@ -96,8 +96,8 @@ Una seconda scheda, **H616-T95MAX-AXP313A-V2.0** (PMIC **AXP313A**, Wi-Fi/BT **B
 cartella `configs/t95-axp313`, il suo prodotto `apollo_t95axp313` e la sua **release** (`axp313-b25-final`, prima `axp313-final` e le pre-release di prova `axp313-*`),
 provata da un utente 4PDA sulla versione **eMMC**. Dalla axp313-test11 anche lì sospensione e risveglio funzionano:
 l'interrupt di risveglio del Wi-Fi (host-wake) bloccava la sospensione leggera s2idle, ora non sveglia più il
-sistema (kernel `0005`). La versione **NAND** di quella scheda per ora non si flasha (il driver NAND di U-Boot del
-BSP non avvia il chip).
+sistema (kernel `0005`). Per la versione **NAND** di quella scheda c'è una build di prova,
+[`t95-h616-u8c-nand2`](https://github.com/well83/t95-h616-android12/releases/tag/t95-h616-u8c-nand2), non ancora provata su una scheda NAND.
 
 Una terza scheda, **H61X-T95MAX-AXP313A-V3.0** (PMIC **AXP313A**, Wi-Fi **XR819**, solo 2,4 GHz, niente Bluetooth, eMMC), usa la
 stessa cartella e lo stesso prodotto della scheda AXP313A con tre modifiche al device tree (`tools/t95_axp313_xr819_dts.sh`):
@@ -128,7 +128,7 @@ funzionamento è **ancora da confermare**. Sulla scheda di un utente la `u6-cmd1
 solo dopo un attimo; la u7b e la u8c hanno altre due modifiche ciascuna, non ancora provate su quel chip.
 
 Guarda la scritta stampata sulla scheda: **H616-T95MAX-V4.0** (questo box, PMIC AXP806 o AXP305) = file `T95-AXP806-…`,
-**H616-T95MAX-AXP313A-V2.0** con eMMC = file `T95-AXP313-eMMC-…` (la versione NAND per ora non è supportata),
+**H616-T95MAX-AXP313A-V2.0** con eMMC = file `T95-AXP313-eMMC-…` (NAND: solo build di prova `t95-h616-u8c-nand2`),
 **H61X-T95MAX-AXP313A-V3.0** (Wi-Fi XR819) = file `T95-AXP313-eMMC-a12-b25-xr819-final-…`,
 **H616-T95MAX-V4.0** con Wi-Fi XR819 al posto di UWE5622 = gli stessi file `T95-AXP806-…` (dalla b25).
 L'immagine unica `T95-H616-…` (release `t95-h616-u8c`) è per tutte queste, NAND esclusa.
@@ -253,7 +253,7 @@ più la scheda di prova dell'immagine unica **t95-h616** / **apollo_t95h616**, c
 | `patches/22-u6-no-aw-zram-flush-at-boot.patch` | u6: niente flush zram di Allwinner all'avvio (`ActivityManagerService.java`). Sui box sotto i 2 GB segnava come inattive tutte le pagine di zram subito dopo l'avvio e le scriveva nel file di backing sulla eMMC (~200 MB a ogni avvio su un box da 1 GiB), quindi le prime aperture delle app dopo l'avvio le rileggevano dalla flash (prova A/B sul box da 1 GiB: prima apertura, mediana 3285 contro 2895 ms, picchi di 7–9 s). Sui box da 2 GB (senza backing device) il thread controllava `backing_dev` ogni 30 s per sempre. Il writeback AOSP delle pagine inattive resta attivo. Il firmware stock A29 non ha nessun writeback |
 | `patches/23-u6-uboot-bootdelay1-ctrlc.patch` | u6: U-Boot aspetta 1 s (`bootdelay=1` in `device/softwinner/apollo/common/system/env.cfg`, l'env usato dal `pack` di Android) e si ferma solo con Ctrl+C (`AUTOBOOT_KEYED`; in U-Boot 2018.07 `AUTOBOOT_KEYED_CTRLC` non ferma l'autoboot, quindi `common/autoboot.c` riceve il controllo di upstream, più una protezione contro un overflow quando non ci sono stringhe di stop). Gli altri caratteri, per esempio i disturbi su una linea RX della UART scollegata, non fermano l'avvio |
 | `patches/24-u5-apps-obtainium-aurora-localsend.patch` | u5: `apps/Android.mk` e `t95_product.mk`: Obtainium 1.7.4, Aurora Store 4.8.4 e LocalSend 1.18.2 (build F-Droid, si aggiornano da F-Droid), SmartTube 32.80 stable (build GitHub: si aggiorna dall'interno dell'app), F-Droid 2.0.3, commenti per Arc 1.2.2-t95.1 |
-| `patches/25-u6-nand1-uboot-nand-l85c-40mhz.patch` | u6-nand1: driver NAND di U-Boot, SpecTek/Micron L85C (`FxxL85C71KSBAB`, `MT29F128G08CBEBB3W`, ID `2C 84 64 3C A9 04`) a 40 MHz invece di 75 MHz, come lo stock A29 e iconBIT A32 (stessa modifica del kernel `0011`). L'immagine di prova per NAND inoltre, solo durante la build, imposta `eraseflag = 0x11` (cancellazione completa della NAND al flash) e aggiunge una voce `TOC0_NAND0000000` (= `toc0.fex`) per OpenixSuit; le immagini eMMC restano con `eraseflag = 1` |
+| `patches/25-u6-nand1-uboot-nand-l85c-40mhz.patch` | u6-nand1: driver NAND di U-Boot, SpecTek/Micron L85C (`FxxL85C71KSBAB`, `MT29F128G08CBEBB3W`, ID `2C 84 64 3C A9 04`) a 40 MHz invece di 75 MHz, come lo stock A29 e iconBIT A32 (stessa modifica del kernel `0011`). L'immagine di prova `u6-nand1` inoltre impostava `eraseflag = 0x11` (cancellazione completa della NAND al flash; dalla u8c-nand2 vedi patch 37). Le immagini di prova per NAND aggiungono anche una voce `TOC0_NAND0000000` (= `toc0.fex`) per OpenixSuit; le immagini eMMC restano con `eraseflag = 1` |
 | `patches/17c-arclauncher-1.3.0-t95.patch` | [Arc Launcher](https://github.com/meddouribadis/arclauncher) (tag 1.3.0), dalla u7b (1.3.0-t95.1): le modifiche della patch 17b sulla 1.3.0 (lo sfondo scuro ora è il default anche upstream). Build come per la patch 12 |
 | `patches/26-remove-qw-root-daemon.patch` | u7b: toglie `qw`, il demone `su` rinominato dell'SDK Allwinner che girava come root (`homlet.mk`), e tutte le sue regole SELinux. Lo usavano solo i test di fabbrica DragonBox/DragonAging |
 | `patches/27-u7-ssv-wifi-raw-audio.patch` | u7b: Wi-Fi SV6256P (`wifi.direct.interface` = `p2p0` come in un firmware stock con questo chip, `online_reset = 0`: niente reset automatico del chip; da confermare); policy audio senza i profili AC3/E-AC3/DTS non impacchettati in IEC61937 (finivano nel mixer PCM o su HDMI senza impacchettamento: in Kodi usa l'IEC packer). La parte SDIO (`ctl-spec-caps = <0x408>` su `sdc1`: timeout per il passaggio a 1,8 V) è nelle cartelle delle schede |
@@ -266,6 +266,7 @@ più la scheda di prova dell'immagine unica **t95-h616** / **apollo_t95h616**, c
 | `patches/34-u8b-settingslib-suggestions-detached-fragment.patch` | u8c: crash delle Impostazioni uscendone in fretta |
 | `patches/35-u8b-audio-no-clicks-when-system-sounds-off.patch` | u8c: niente più click del telecomando con i suoni di sistema spenti |
 | `patches/36-u8c-wifi-bcm-hal-stale-command.patch` | u8c: HAL Wi-Fi Broadcom (bcmdhd): crash del servizio Wi-Fi a ogni spegnimento del Wi-Fi |
+| `patches/37-u8c-nand2-uboot-full-erase-only-on-nand.patch` | u8c-nand2: U-Boot cancella tutta la memoria al flash solo se è NAND (`0x11`, segni dei blocchi difettosi di fabbrica conservati, anche al posto dello `0x12` inviato da OpenixSuit con "Full Erase"); eMMC invariata. Nella stessa build `model` nei device tree t95-h616 (U-Boot e kernel) è `sun50iw9 T95 H616`: il codice NAND precompilato di Allwinner si ferma con 0 blocchi se non inizia con `sun` (issue #2) |
 | `tools/bl31_t95_patch.py` | crea `bin/bl31_<scheda>.bin` (`bl31_t95-axp806.bin`, `bl31_t95-axp313.bin`; `pack` lo sceglie in base al nome della scheda) da `bl31.bin`: salta il "hardware check" che accetta solo H618 (0x1F4C). Con `--fakeoff` aggiunge anche il vecchio aggiramento dello spegnimento delle b13–b15 (PSCI SYSTEM_OFF, 0x1CF0..0x1D00), non più necessario dalla b16 |
 | `tools/t95_board_dts.py` | genera il `board.dts` t95-axp806 da quello p2 (il risultato è già in `configs/t95-axp806`) |
 | `tools/t95_sys_config.py` | genera il `sys_config.fex` t95-axp806 da quello p2 + il `sys_config.fex` del T95 originale |
@@ -292,7 +293,7 @@ cp    device/softwinner/apollo/apollo_p2.mk device/softwinner/apollo/apollo_t95.
 bash ../t95-h616-android12/patches/07-kernel-5.4.302/merge-ack-5.4.302.sh longan/kernel/linux-5.4 ~/k302   # kernel 5.4.302
 git -C ~/k302/linux-5.4 am $PWD/../t95-h616-android12/patches/07-kernel-5.4.302/{000[4-9],001[012]}-*.patch   # dalla b25: 0004-0006, dalla u4: 0007-0008, dalla u4-iec3: 0009, dalla u5: 0010, dalla u6-nand1: 0011, dalla u8c: 0012
 rsync -a --delete --exclude=.git ~/k302/linux-5.4/ longan/kernel/linux-5.4/
-for p in 03a 03b 04 05 08 09 10 11 13 14 15 16 16a 17 18 19 20 21 22 23 24 26 27 28; do git apply -p1 ../t95-h616-android12/patches/$p-*.patch; done   # 14: solo git apply (rinomine)
+for p in 03a 03b 04 05 08 09 10 11 13 14 15 16 16a 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37; do git apply -p1 ../t95-h616-android12/patches/$p-*.patch; done   # 14: solo git apply (rinomine)
 B=device/softwinner/apollo/common/media/bootanimation/bootanimation.zip
 python3 ../t95-h616-android12/tools/t95_bootsound.py $B $B.new -24 && mv $B.new $B   # musica di avvio -24 dB
 python3 ../t95-h616-android12/tools/t95_wallpaper.py device/softwinner/apollo/t95-common/overlay/frameworks/base/core/res/res

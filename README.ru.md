@@ -91,7 +91,7 @@ Ethernet AC200 (100 Мбит).
 `configs/t95-axp313`, свой продукт `apollo_t95axp313` и свой **релиз** (`axp313-b25-final`, раньше `axp313-final` и тестовые pre-release `axp313-*`), его проверил
 пользователь 4PDA на версии с **eMMC**. С axp313-test11 там тоже работают сон и пробуждение: прерывание
 пробуждения Wi-Fi (host-wake) блокировало лёгкий сон s2idle, теперь оно не будит систему (ядро, `0005`). Версия
-этой платы с **NAND** пока не прошивается (драйвер NAND в U-Boot из BSP не запускает микросхему).
+этой платы с **NAND**: есть тестовая сборка [`t95-h616-u8c-nand2`](https://github.com/well83/t95-h616-android12/releases/tag/t95-h616-u8c-nand2), на плате с NAND ещё не проверена.
 
 Третья плата, **H61X-T95MAX-AXP313A-V3.0** (PMIC **AXP313A**, Wi-Fi **XR819**, только 2,4 ГГц, без Bluetooth, eMMC), использует
 ту же папку и тот же продукт, что плата AXP313A, с тремя изменениями в device tree (`tools/t95_axp313_xr819_dts.sh`):
@@ -121,7 +121,7 @@ H616-T95MAX-AXP313A-V2.0 пользователя (u3). С u3 одна H61X-T95M
 и u8c есть ещё по два изменения, на этом чипе пока не проверенные.
 
 Смотрите надпись на плате: **H616-T95MAX-V4.0** (эта приставка, PMIC AXP806 или AXP305) = файлы `T95-AXP806-…`,
-**H616-T95MAX-AXP313A-V2.0** с eMMC = файлы `T95-AXP313-eMMC-…` (версия с NAND пока не поддерживается),
+**H616-T95MAX-AXP313A-V2.0** с eMMC = файлы `T95-AXP313-eMMC-…` (NAND: только тестовая сборка `t95-h616-u8c-nand2`),
 **H61X-T95MAX-AXP313A-V3.0** (Wi-Fi XR819) = файлы `T95-AXP313-eMMC-a12-b25-xr819-final-…`,
 **H616-T95MAX-V4.0** с Wi-Fi XR819 вместо UWE5622 = те же файлы `T95-AXP806-…` (с b25).
 Единый образ `T95-H616-…` (релиз `t95-h616-u8c`) — для всех них, кроме NAND.
@@ -243,7 +243,7 @@ USB) находится в ПЗУ процессора, стереть его н
 | `patches/22-u6-no-aw-zram-flush-at-boot.patch` | u6: нет сброса zram от Allwinner при загрузке (`ActivityManagerService.java`). На приставках меньше 2 ГБ он сразу после загрузки помечал все страницы zram неактивными и записывал их в файл подкачки на eMMC (~200 МБ при каждой загрузке на приставке с 1 ГиБ), и первые запуски приложений после загрузки читали их обратно с флеш-памяти (тест A/B на приставке с 1 ГиБ: первый запуск, медиана 3285 против 2895 мс, пики 7–9 с). На приставках с 2 ГБ (без backing device) поток проверял `backing_dev` каждые 30 с бесконечно. Writeback неактивных страниц из AOSP остаётся. В стоковой прошивке A29 writeback нет вообще |
 | `patches/23-u6-uboot-bootdelay1-ctrlc.patch` | u6: U-Boot ждёт 1 с (`bootdelay=1` в `device/softwinner/apollo/common/system/env.cfg`, env, который использует `pack` Android) и останавливается только по Ctrl+C (`AUTOBOOT_KEYED`; в U-Boot 2018.07 `AUTOBOOT_KEYED_CTRLC` не останавливает автозагрузку, поэтому в `common/autoboot.c` добавлена проверка из upstream и защита от переполнения, когда строк остановки нет). Другие символы, например помехи на неподключённой линии RX UART, загрузку не останавливают |
 | `patches/24-u5-apps-obtainium-aurora-localsend.patch` | u5: `apps/Android.mk` и `t95_product.mk`: Obtainium 1.7.4, Aurora Store 4.8.4 и LocalSend 1.18.2 (сборки F-Droid, обновляются из F-Droid), SmartTube 32.80 stable (сборка с GitHub: обновляется изнутри приложения), F-Droid 2.0.3, комментарии для Arc 1.2.2-t95.1 |
-| `patches/25-u6-nand1-uboot-nand-l85c-40mhz.patch` | u6-nand1: драйвер NAND в U-Boot, SpecTek/Micron L85C (`FxxL85C71KSBAB`, `MT29F128G08CBEBB3W`, ID `2C 84 64 3C A9 04`) на 40 МГц вместо 75 МГц, как в стоке A29 и iconBIT A32 (то же изменение, что в ядре `0011`). Тестовый образ для NAND, кроме того, только на время сборки ставит `eraseflag = 0x11` (полное стирание NAND при прошивке) и добавляет элемент `TOC0_NAND0000000` (= `toc0.fex`) для OpenixSuit; образы для eMMC остаются с `eraseflag = 1` |
+| `patches/25-u6-nand1-uboot-nand-l85c-40mhz.patch` | u6-nand1: драйвер NAND в U-Boot, SpecTek/Micron L85C (`FxxL85C71KSBAB`, `MT29F128G08CBEBB3W`, ID `2C 84 64 3C A9 04`) на 40 МГц вместо 75 МГц, как в стоке A29 и iconBIT A32 (то же изменение, что в ядре `0011`). Тестовый образ `u6-nand1`, кроме того, ставил `eraseflag = 0x11` (полное стирание NAND при прошивке; с u8c-nand2 см. патч 37). Тестовые образы для NAND также добавляют элемент `TOC0_NAND0000000` (= `toc0.fex`) для OpenixSuit; образы для eMMC остаются с `eraseflag = 1` |
 | `patches/17c-arclauncher-1.3.0-t95.patch` | [Arc Launcher](https://github.com/meddouribadis/arclauncher) (тег 1.3.0), с u7b (1.3.0-t95.1): изменения патча 17b на 1.3.0 (тёмный фон теперь и у автора по умолчанию). Сборка как для патча 12 |
 | `patches/26-remove-qw-root-daemon.patch` | u7b: убирает `qw` — переименованный демон `su` из SDK Allwinner, работавший от root (`homlet.mk`), и все его правила SELinux. Его использовали только заводские тесты DragonBox/DragonAging |
 | `patches/27-u7-ssv-wifi-raw-audio.patch` | u7b: Wi-Fi SV6256P (`wifi.direct.interface` = `p2p0`, как в стоковой прошивке с этим чипом, `online_reset = 0`: без автоматического сброса чипа; нужно подтверждение); политика звука без профилей AC3/E-AC3/DTS, не упакованных в IEC61937 (они уходили в PCM-микшер или в HDMI без упаковки: в Kodi используйте IEC packer). Часть для SDIO (`ctl-spec-caps = <0x408>` для `sdc1`: тайм-аут переключения на 1,8 В) находится в папках плат |
@@ -256,6 +256,7 @@ USB) находится в ПЗУ процессора, стереть его н
 | `patches/34-u8b-settingslib-suggestions-detached-fragment.patch` | u8c: падение настроек при быстром выходе из них |
 | `patches/35-u8b-audio-no-clicks-when-system-sounds-off.patch` | u8c: пульт больше не щёлкает, когда системные звуки выключены |
 | `patches/36-u8c-wifi-bcm-hal-stale-command.patch` | u8c: HAL Wi-Fi Broadcom (bcmdhd): падение сервиса Wi-Fi при каждом выключении Wi-Fi |
+| `patches/37-u8c-nand2-uboot-full-erase-only-on-nand.patch` | u8c-nand2: U-Boot стирает всю память при прошивке, только если это NAND (`0x11`, заводские отметки плохих блоков сохраняются, в том числе вместо `0x12`, который отправляет OpenixSuit в режиме «Full Erase»); для eMMC без изменений. В этой же сборке `model` в device tree платы t95-h616 (U-Boot и ядро) — `sun50iw9 T95 H616`: готовый код Allwinner для NAND останавливается с 0 блоков, если имя не начинается с `sun` (issue #2) |
 | `tools/bl31_t95_patch.py` | создаёт `bin/bl31_<плата>.bin` (`bl31_t95-axp806.bin`, `bl31_t95-axp313.bin`; `pack` выбирает его по имени платы) из `bl31.bin`: пропуск «hardware check» только для H618 (0x1F4C). С `--fakeoff` — ещё старый обход выключения из b13–b15 (PSCI SYSTEM_OFF, 0x1CF0..0x1D00), с b16 не нужен |
 | `tools/t95_board_dts.py` | генератор `board.dts` t95-axp806 из p2 (результат уже в `configs/t95-axp806`) |
 | `tools/t95_sys_config.py` | генератор `sys_config.fex` t95-axp806 из p2 + стокового `sys_config.fex` T95 |
@@ -280,7 +281,7 @@ cp    device/softwinner/apollo/apollo_p2.mk device/softwinner/apollo/apollo_t95.
 bash ../t95-h616-android12/patches/07-kernel-5.4.302/merge-ack-5.4.302.sh longan/kernel/linux-5.4 ~/k302   # ядро 5.4.302
 git -C ~/k302/linux-5.4 am $PWD/../t95-h616-android12/patches/07-kernel-5.4.302/{000[4-9],001[012]}-*.patch   # с b25: 0004-0006, с u4: 0007-0008, с u4-iec3: 0009, с u5: 0010, с u6-nand1: 0011, с u8c: 0012
 rsync -a --delete --exclude=.git ~/k302/linux-5.4/ longan/kernel/linux-5.4/
-for p in 03a 03b 04 05 08 09 10 11 13 14 15 16 16a 17 18 19 20 21 22 23 24 26 27 28; do git apply -p1 ../t95-h616-android12/patches/$p-*.patch; done   # 14: только git apply (переименования)
+for p in 03a 03b 04 05 08 09 10 11 13 14 15 16 16a 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37; do git apply -p1 ../t95-h616-android12/patches/$p-*.patch; done   # 14: только git apply (переименования)
 B=device/softwinner/apollo/common/media/bootanimation/bootanimation.zip
 python3 ../t95-h616-android12/tools/t95_bootsound.py $B $B.new -24 && mv $B.new $B   # звук загрузки -24 дБ
 python3 ../t95-h616-android12/tools/t95_wallpaper.py device/softwinner/apollo/t95-common/overlay/frameworks/base/core/res/res

@@ -13,7 +13,8 @@
  * с PMIC AXP806 U-Boot применяет dtbo из boot_package (configs/t95-h616/dtbo/p1.dts) и к DT ядра.
  */
 /{
-	model = "T95 H616";
+	/* must start with "sun": the Allwinner NFTL blob (NAND) checks it */
+	model = "sun50iw9 T95 H616";
 	compatible = "allwinner,h616", "arm,sun50iw9p1";
 
 	aliases {
