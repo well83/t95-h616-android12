@@ -94,8 +94,9 @@ version of that board see below.
 
 **Raw NAND** (SpecTek/Micron L85C, marking "PFC52 -10AL"): test build [`t95-h616-u8c-nand2`](https://github.com/well83/t95-h616-android12/releases/tag/t95-h616-u8c-nand2).
 On a user's **H616-T95MAX-V4.0** (AXP305) it flashes, boots and works: Wi-Fi, Ethernet, Bluetooth, remote, restart and power off/on
-([issue #2](../../issues/2)). On an **H616-T95MAX-AXP313A-V2.0** it flashed to the end, but that box has the manufacturer's key burned
-in and does not boot it ([check first](#flashing)), so NAND is not confirmed on AXP313A boards yet. Long-term use is not tested.
+([issue #2](../../issues/2)). **On AXP313A-V2.0 boards with this NAND, 2 boxes out of 2 do not boot it**: it flashes to the end, then the
+box shows no sign of life. One of them has the manufacturer's key burned in; on the other the same cause is likely but not confirmed ([issue #4](../../issues/4)).
+**Check `sunxi_rotpk` before flashing** ([how](#flashing)). Long-term use is not tested.
 
 A third board, **H61X-T95MAX-AXP313A-V3.0** (PMIC **AXP313A**, Wi-Fi **XR819**, 2.4 GHz only, no Bluetooth, eMMC), uses the same
 folder and product as the AXP313A board with three device-tree changes (`tools/t95_axp313_xr819_dts.sh`): Wi-Fi SDIO bank PG

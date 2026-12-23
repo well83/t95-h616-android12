@@ -100,8 +100,9 @@ sistema (kernel `0005`). Per la versione **NAND** di quella scheda vedi sotto.
 
 **NAND raw** (SpecTek/Micron L85C, sigla "PFC52 -10AL"): build di prova [`t95-h616-u8c-nand2`](https://github.com/well83/t95-h616-android12/releases/tag/t95-h616-u8c-nand2).
 Sulla **H616-T95MAX-V4.0** (AXP305) di un utente si flasha, si avvia e funziona: Wi-Fi, Ethernet, Bluetooth, telecomando, riavvio e
-spegnimento/accensione ([issue #2](../../issues/2)). Su una **H616-T95MAX-AXP313A-V2.0** si è flashata fino in fondo, ma quel box ha la chiave
-del produttore bruciata e non la avvia ([controlla prima](#come-flashare)), quindi sulle schede AXP313A la NAND non è ancora confermata. L'uso prolungato non è provato.
+spegnimento/accensione ([issue #2](../../issues/2)). **Sulle schede AXP313A-V2.0 con questa NAND, 2 box su 2 non la avviano**: si flasha fino in fondo,
+poi il box non dà segni di vita. Uno dei due ha la chiave del produttore bruciata; sull'altro la stessa causa è probabile ma non confermata ([issue #4](../../issues/4)).
+**Controlla `sunxi_rotpk` prima di flashare** ([come](#come-flashare)). L'uso prolungato non è provato.
 
 Una terza scheda, **H61X-T95MAX-AXP313A-V3.0** (PMIC **AXP313A**, Wi-Fi **XR819**, solo 2,4 GHz, niente Bluetooth, eMMC), usa la
 stessa cartella e lo stesso prodotto della scheda AXP313A con tre modifiche al device tree (`tools/t95_axp313_xr819_dts.sh`):
